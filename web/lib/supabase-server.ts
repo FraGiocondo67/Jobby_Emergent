@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 const SUPABASE_URL = 'https://axiemfglsjknecvwtypm.supabase.co'
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4aWVtZmdsc2prbmVjdnd0eXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2NzAyODMsImV4cCI6MjA5ODI0NjI4M30.Epb6SeqJSwVFoq3YOu0g2GFS4-sjpm_JQrUmFmIGBt8'
+const SUPABASE_ANON_KEY = 'sb_publishable_v9XrHe62e7LjYyFhTSmByw_hXLa5Sxo'
 
 // Admin client (bypassa RLS) — usato solo nelle API routes server-side
 export function getAdminClient() {
