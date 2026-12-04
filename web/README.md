@@ -36,9 +36,30 @@ Pulizie**, end-to-end:
 - `GET /pulizie/richieste` (lista) e `GET /pulizie/richieste/{id}` (dettaglio)
 - `POST /pulizie/richieste/{id}/cancel`
 
+**Ciclo di vita completo Pulizie (Blocco 10c)** — cliente e fornitore:
+
+- Fornitore: `/provider/pulizie/lavori` (lista da `GET /provider/jobs`,
+  filtrata su Pulizie assegnate a lui) e `/provider/pulizie/[id]`:
+  `POST /pulizie/richieste/{id}/start` → `POST .../complete` (arma la
+  conferma, NON rilascia il pagamento) → conferma con fotocamera
+  (`POST /delivery/confirm`, QR letto con `jsqr`) o codice a 6 cifre
+  (`POST /delivery/confirm-code`) → risposta alla recensione
+  (`POST .../review/reply`).
+- Cliente: `/client/pulizie/[id]` mostra QR + codice
+  (`GET /delivery/ref/{id}`, QR generato con `qrcode`) con polling su
+  `GET /delivery/status/{id}`, poi la recensione
+  (`POST .../review`) e la risposta del fornitore.
+- Il QR usa lo stesso formato dell'app mobile (`JOBBY:<token>`): un QR
+  mostrato sul sito si scansiona dall'app e viceversa.
+- Componenti: `components/DeliveryQR.tsx` (cliente),
+  `components/DeliveryConfirm.tsx` (fornitore), `components/Stars.tsx`;
+  tipi/etichette/errori in `lib/pulizie.ts`.
+- Fuori scope: valutazione del cliente da parte del fornitore
+  (`rate-client`, Spec 4), no-show e cancellazione lato fornitore.
+
 **Non ancora fatto, prossimi blocchi**: le altre 3 verticali dedicate
 (Artigiani, Babysitting, Driver), le 5 categorie generiche
-(`generic_requests.py`), l'area Fornitore, l'area Business/Prossimità,
+(`generic_requests.py`), l'area Business/Prossimità,
 pagamenti/portafoglio reali (nel vecchio `jobby-web` erano solo vetrina, qui
 non ancora costruiti), e la UI di scelta ruolo/registrazione provider.
 

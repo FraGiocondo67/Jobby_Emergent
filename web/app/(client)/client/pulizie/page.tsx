@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { errorMessage, statoLabel } from '@/lib/pulizie'
 
 interface Richiesta {
   richiesta_id: string
@@ -10,20 +11,10 @@ interface Richiesta {
   data_ora?: string
   stato?: string
   prezzo_finale?: number | null
+  conferma_pending?: boolean
   created_at?: string
 }
 
-const STATO_LABEL: Record<string, string> = {
-  bozza: 'Bozza',
-  pubblicata: 'In cerca di un professionista',
-  in_matching: 'In cerca di un professionista',
-  con_proposte: 'Proposte ricevute',
-  confermata: 'Confermata',
-  in_corso: 'In corso',
-  completata: 'Completata',
-  recensita: 'Completata',
-  annullata: 'Annullata',
-}
 
 export default function PulizieListPage() {
   const [items, setItems] = useState<Richiesta[] | null>(null)
@@ -32,7 +23,7 @@ export default function PulizieListPage() {
   useEffect(() => {
     api<Richiesta[]>('/pulizie/richieste')
       .then(setItems)
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Errore di rete'))
+      .catch((err) => setError(errorMessage(err)))
   }, [])
 
   return (
@@ -56,7 +47,7 @@ export default function PulizieListPage() {
               <p className="text-xs text-gray-500">{r.data_ora ? new Date(r.data_ora).toLocaleString('it-IT') : '—'}</p>
             </div>
             <div className="text-right">
-              <p className="text-sm font-medium text-jobby-accent">{STATO_LABEL[r.stato ?? ''] ?? r.stato}</p>
+              <p className="text-sm font-medium text-jobby-accent">{statoLabel(r.stato, r.conferma_pending)}</p>
               {typeof r.prezzo_finale === 'number' && <p className="text-xs text-gray-500">€{r.prezzo_finale.toFixed(2)}</p>}
             </div>
           </Link>
