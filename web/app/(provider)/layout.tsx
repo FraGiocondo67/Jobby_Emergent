@@ -1,34 +1,54 @@
 'use client'
-import { useEffect, useState } from 'react'
+
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import Navbar from '@/components/ui/Navbar'
+import Link from 'next/link'
+import { useAuth } from '@/lib/AuthContext'
 
 export default function ProviderLayout({ children }: { children: React.ReactNode }) {
+  const { user, loading, signOut } = useAuth()
   const router = useRouter()
-  const [user, setUser] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) { router.push('/login'); return }
-      const { data } = await supabase.from('users').select('*').eq('auth_id', session.user.id).single()
-      if (!data || (data.role !== 'provider' && data.role !== 'both')) {
-        router.push('/client'); return
-      }
-      setUser(data)
-      setLoading(false)
-    })
-  }, [router])
+    if (loading) return
+    if (!user) router.replace('/login')
+    else if (user.role === 'client') router.replace('/client')
+  }, [user, loading, router])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">
-    <div className="w-8 h-8 border-4 border-blue border-t-transparent rounded-full animate-spin" />
-  </div>
+  if (loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <p className="text-gray-400">Caricamento…</p>
+      </main>
+    )
+  }
+  if (!user) return null
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navbar role="provider" userName={user?.full_name} avatarUrl={user?.avatar_url} />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">{children}</main>
+    <div className="min-h-screen">
+      <header className="bg-jobby-navy text-white px-6 py-4 flex items-center justify-between">
+        <Link href="/provider" className="font-bold text-lg">
+          JOBBY <span className="text-white/50 font-normal text-sm">Fornitore</span>
+        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          {user.role === 'both' && (
+            <Link href="/client" className="text-white/70 hover:text-white">
+              Passa a Cliente
+            </Link>
+          )}
+          <span className="text-white/70">{user.full_name || user.email}</span>
+          <button
+            onClick={async () => {
+              await signOut()
+              router.replace('/login')
+            }}
+            className="text-white/70 hover:text-white"
+          >
+            Esci
+          </button>
+        </div>
+      </header>
+      <main className="max-w-3xl mx-auto px-4 py-6">{children}</main>
     </div>
   )
 }

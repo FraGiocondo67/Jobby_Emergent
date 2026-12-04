@@ -1,16 +1,29 @@
+/**
+ * jobby-web-v2 — client Supabase Auth.
+ *
+ * Stesso progetto Supabase di backend (Jobby_Emergent/backend) e app mobile
+ * (Jobby_Emergent/frontend): un solo database, un solo progetto Auth. Login/
+ * signup avvengono qui lato client con l'SDK (nessun endpoint custom
+ * /auth/register sul backend — quella riga è stata rimossa nel Blocco 1,
+ * vedi backend/routers/auth.py). Il backend si limita a verificare il JWT
+ * che questo client ottiene (deps_pg.get_current_user) e la riga
+ * public.users viene creata automaticamente al signup da un trigger
+ * Postgres (on_auth_user_created).
+ */
 import { createClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL = 'https://axiemfglsjknecvwtypm.supabase.co'
-const SUPABASE_ANON_KEY = 'sb_publishable_v9XrHe62e7LjYyFhTSmByw_hXLa5Sxo'
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-// Client-side Supabase instance
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true },
+})
 
-export const API_BASE = 'https://jobby-platform-app.netlify.app/api'
-
-// Helper: ottieni il token della sessione corrente
+/** Token di sessione corrente, con refresh automatico se vicino a scadere. */
 export async function getAccessToken(): Promise<string | null> {
-  const { data: { session } } = await supabase.auth.getSession()
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
   if (!session) return null
   const now = Math.floor(Date.now() / 1000)
   if ((session.expires_at ?? 0) - now < 300) {
@@ -18,56 +31,4 @@ export async function getAccessToken(): Promise<string | null> {
     return data.session?.access_token ?? null
   }
   return session.access_token
-}
-
-// Helper: chiamata API autenticata
-export async function apiCall(path: string, method = 'GET', body?: unknown) {
-  const token = await getAccessToken()
-  if (!token) throw new Error('Sessione scaduta')
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  })
-  const json = await res.json()
-  if (!res.ok || !json.success) throw new Error(json.error || `Errore API ${path}`)
-  return json
-}
-
-// Tipi base
-export type UserRole = 'client' | 'provider' | 'both'
-
-export interface JobbyUser {
-  id: string
-  auth_id?: string
-  email: string
-  full_name: string
-  phone?: string
-  role: UserRole
-  status: string
-  trust_score?: number
-  avatar_url?: string | null
-  preferred_lang?: string
-}
-
-export interface Mission {
-  id: string
-  title: string
-  status: string
-  price_agreed?: number
-  scheduled_at?: string
-  address?: string
-  category?: { slug: string; name_it: string; icon: string }
-  client?: { id: string; full_name: string }
-  provider?: { id: string; full_name: string }
-}
-
-export interface Message {
-  id: string
-  mission_id: string
-  sender_id: string
-  receiver_id: string
-  content: string
-  created_at: string
-  read_at?: string
 }

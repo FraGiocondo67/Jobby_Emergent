@@ -1,30 +1,52 @@
-# web/ — sito web JOBBY (ex repository `jobby-web`)
+# jobby-web-v2
 
-Sito Next.js 14 (App Router) + Supabase + Tailwind + Leaflet. Dal **Blocco 10a**
-vive dentro il monorepo `Jobby_Emergent`, accanto a `backend/` (FastAPI su Render),
-`frontend/` (app Expo) e `admin-web/`. Importato dallo stato di
-`FraGiocondo67/jobby-web` al commit `6d074b9` (Blocco 7c); da qui in poi si
-sviluppa solo in questa cartella.
+Nuovo frontend web di JOBBY, dentro il monorepo `Jobby_Emergent` (insieme a
+`backend/` e `frontend/`, l'app Expo). Sostituisce nel tempo il vecchio repo
+separato `jobby-web`, che resta attivo solo come ponte finché questo non copre
+le stesse funzionalità e i dati storici reali non sono stati migrati su
+Supabase (vedi `JOBBY_piano_migrazione_emergent_claude.md` e
+`JOBBY_jobbyweb_backend_mapping.md` nel progetto Claude).
 
-## Avvio in locale (qualsiasi computer)
+## Decisioni di architettura
+
+- **Un solo database**: Supabase Postgres, lo stesso progetto di
+  `backend/`/`frontend/` (`axiemfglsjknecvwtypm`). Nessun dato duplicato.
+- **Nessuna query Supabase diretta per dati applicativi.** A differenza del
+  vecchio `jobby-web` (25 pagine leggevano/scrivevano Supabase dal browser,
+  bypassando ogni backend), qui l'unico uso di Supabase lato client è
+  l'autenticazione (`lib/supabase.ts`). Tutto il resto passa dal backend
+  FastAPI condiviso (`lib/api.ts`), lo stesso già usato da app mobile e
+  `jobby-admin`.
+- **Un solo backend**: `https://jobby-backend-a2s1.onrender.com` (Render,
+  repo `backend/` di questo stesso monorepo). Nessuna chiamata al vecchio
+  backend Netlify Functions (`jobby-platform-app.netlify.app`) — quel
+  "terzo sistema" non esiste in questo frontend.
+
+## Stato — un pilota, non un redesign completo
+
+Costruito un blocco alla volta, su indicazione esplicita (stesso pattern già
+in uso per `jobby-admin`). Questo primo giro collega **solo l'area Cliente →
+Pulizie**, end-to-end:
+
+- autenticazione (Supabase Auth, signup client-side + `POST /onboarding/complete`)
+- `GET /auth/me`
+- `GET /pulizie/config` (opzioni del form)
+- `POST /pulizie/estimate` (stima prezzo live mentre si compila il form)
+- `POST /pulizie/richieste` (creazione)
+- `GET /pulizie/richieste` (lista) e `GET /pulizie/richieste/{id}` (dettaglio)
+- `POST /pulizie/richieste/{id}/cancel`
+
+**Non ancora fatto, prossimi blocchi**: le altre 3 verticali dedicate
+(Artigiani, Babysitting, Driver), le 5 categorie generiche
+(`generic_requests.py`), l'area Fornitore, l'area Business/Prossimità,
+pagamenti/portafoglio reali (nel vecchio `jobby-web` erano solo vetrina, qui
+non ancora costruiti), e la UI di scelta ruolo/registrazione provider.
+
+## Sviluppo locale
 
 ```bash
-git clone https://github.com/FraGiocondo67/Jobby_Emergent.git
-cd Jobby_Emergent/web
-cp .env.local.example .env.local   # poi inserire SUPABASE_SERVICE_ROLE_KEY
+cd web
+cp .env.example .env.local   # e compila NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm install
-npm run dev                        # http://localhost:3000
+npm run dev
 ```
-
-## Variabili d'ambiente
-
-| Variabile | Dove | Note |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `netlify.toml` / `.env.local` | pubbliche |
-| `SUPABASE_SERVICE_ROLE_KEY` | **solo** pannello Netlify / `.env.local` | segreta, mai nel repo |
-| `BACKEND_URL`, `NEXT_PUBLIC_BACKEND_URL` | pannello Netlify / `.env.local` | backend FastAPI su Render |
-
-## Deploy su Netlify
-
-Site configuration → Build & deploy → **Base directory = `web`**. Netlify legge
-`web/netlify.toml` e builda solo questa cartella.

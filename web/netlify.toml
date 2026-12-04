@@ -1,6 +1,6 @@
-# jobby-web dentro il monorepo Jobby_Emergent (Blocco 10a).
-# Su Netlify impostare: Site configuration > Build & deploy > Base directory = "web"
-# (Netlify legge allora questo file e lancia la build dentro web/).
+# jobby-web-v2 dentro il monorepo Jobby_Emergent.
+# Su Netlify: Site configuration > Build & deploy > Base directory = "web"
+# (Netlify legge questo file e lancia la build dentro web/).
 [build]
   command = "npm run build"
   publish = ".next"
@@ -8,9 +8,11 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# Solo valori PUBBLICI (URL Supabase + anon key, già esposti al browser).
-# SUPABASE_SERVICE_ROLE_KEY e BACKEND_URL vanno impostati SOLO nel pannello
-# Netlify (Site configuration > Environment variables), mai in questo file.
+# Solo valori PUBBLICI (URL Supabase + chiave publishable, già esposti al browser).
+# SUPABASE_SERVICE_ROLE_KEY (se mai servisse lato server) e qualunque segreto
+# vanno impostati SOLO nel pannello Netlify (Site configuration > Environment
+# variables), mai in questo file.
 [build.environment]
   NEXT_PUBLIC_SUPABASE_URL = "https://axiemfglsjknecvwtypm.supabase.co"
   NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_v9XrHe62e7LjYyFhTSmByw_hXLa5Sxo"
+  NEXT_PUBLIC_BACKEND_URL = "https://jobby-backend-a2s1.onrender.com"
