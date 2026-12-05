@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api, ApiError } from '@/lib/api'
+import AddressField, { AddressValue, EMPTY_ADDRESS, addressCoords } from '@/components/AddressField'
 
 interface Option {
   id: string
@@ -23,31 +24,6 @@ interface PulizieConfig {
   ore_table: Record<string, Record<string, number>>
 }
 
-/**
- * Coordinate confermate per l'indirizzo. `forAddress` è il testo del campo
- * indirizzo al momento della conferma: se il cliente lo modifica, le coordinate
- * non valgono più e vanno riconfermate (niente più fallback silenzioso).
- */
-interface Geo {
-  lat: number
-  lng: number
-  label: string
-  forAddress: string
-  source: 'address' | 'device'
-}
-
-function mapEmbedUrl(lat: number, lng: number) {
-  const d = 0.004
-  const bbox = [lng - d, lat - d, lng + d, lat + d].join(',')
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`
-}
-
-async function geocode(params: Record<string, string>): Promise<{ lat: number; lng: number; label: string }> {
-  const res = await fetch(`/api/geocode?${new URLSearchParams(params)}`)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? 'Geocoding non riuscito')
-  return data
-}
 
 export default function NuovaRichiestaPulizie() {
   const router = useRouter()
@@ -63,14 +39,11 @@ export default function NuovaRichiestaPulizie() {
   const [binario, setBinario] = useState('impresa')
   const [ricorrenza, setRicorrenza] = useState('una_tantum')
   const [flessibilita, setFlessibilita] = useState('fascia')
-  const [indirizzo, setIndirizzo] = useState('')
+  const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS)
+  const indirizzo = address.text
   const [dataOra, setDataOra] = useState('')
   const [note, setNote] = useState('')
-  const [geo, setGeo] = useState<Geo | null>(null)
-  const [geoLoading, setGeoLoading] = useState(false)
-  const [geoError, setGeoError] = useState<string | null>(null)
-  // Coordinate valide solo se riferite esattamente al testo attuale del campo indirizzo.
-  const coords = geo && geo.forAddress === indirizzo ? { lat: geo.lat, lng: geo.lng } : null
+  const coords = addressCoords(address)
 
   const [estimate, setEstimate] = useState<{ min: number | null; max: number | null } | null>(null)
 
@@ -117,52 +90,6 @@ export default function NuovaRichiestaPulizie() {
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, binario, homeType, mqBand, tipoPulizia, extra, durataOre, ricorrenza, coords?.lat, coords?.lng])
-
-  async function confirmAddress() {
-    const q = indirizzo.trim()
-    if (q.length < 5) {
-      setGeoError('Scrivi un indirizzo completo (via, numero civico, città)')
-      return
-    }
-    setGeoLoading(true)
-    setGeoError(null)
-    try {
-      const r = await geocode({ q })
-      setGeo({ ...r, forAddress: indirizzo, source: 'address' })
-    } catch (err) {
-      setGeo(null)
-      setGeoError(err instanceof Error ? err.message : 'Geocoding non riuscito')
-    } finally {
-      setGeoLoading(false)
-    }
-  }
-
-  // Scorciatoia opzionale: posizione del dispositivo → indirizzo normalizzato nel campo.
-  function useMyLocation() {
-    if (!navigator.geolocation) {
-      setGeoError('Geolocalizzazione non disponibile su questo dispositivo')
-      return
-    }
-    setGeoLoading(true)
-    setGeoError(null)
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const r = await geocode({ lat: String(pos.coords.latitude), lng: String(pos.coords.longitude) })
-          setIndirizzo(r.label)
-          setGeo({ ...r, forAddress: r.label, source: 'device' })
-        } catch (err) {
-          setGeoError(err instanceof Error ? err.message : 'Geocoding non riuscito')
-        } finally {
-          setGeoLoading(false)
-        }
-      },
-      () => {
-        setGeoLoading(false)
-        setGeoError('Permesso di posizione negato: inserisci l\'indirizzo a mano e premi "Verifica indirizzo"')
-      },
-    )
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -290,55 +217,7 @@ export default function NuovaRichiestaPulizie() {
       </div>
 
       <div className="card space-y-3">
-        <label className="block text-sm font-medium">Indirizzo</label>
-        <div className="flex gap-2">
-          <input
-            className="input flex-1"
-            value={indirizzo}
-            onChange={(e) => setIndirizzo(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                confirmAddress()
-              }
-            }}
-            placeholder="Via, numero civico, città"
-            required
-          />
-          <button
-            type="button"
-            onClick={confirmAddress}
-            disabled={geoLoading || !!coords}
-            className="btn-primary whitespace-nowrap px-3 text-sm disabled:opacity-50"
-          >
-            {geoLoading ? 'Verifico…' : coords ? 'Verificato' : 'Verifica indirizzo'}
-          </button>
-        </div>
-        <button type="button" onClick={useMyLocation} disabled={geoLoading} className="text-xs text-jobby-accent underline">
-          Oppure usa la mia posizione attuale
-        </button>
-
-        {geoError && <p className="text-sm text-red-600">{geoError}</p>}
-        {geo && !coords && !geoError && (
-          <p className="text-sm text-amber-600">Hai modificato l&apos;indirizzo: premi &quot;Verifica indirizzo&quot; per aggiornare la posizione.</p>
-        )}
-        {coords && geo && (
-          <div className="space-y-2 rounded-lg border border-gray-200 p-2">
-            <p className="text-sm">
-              <span className="text-gray-500">Posizione trovata: </span>
-              <strong>{geo.label}</strong>
-            </p>
-            <iframe
-              title="Mappa posizione richiesta"
-              src={mapEmbedUrl(geo.lat, geo.lng)}
-              className="h-48 w-full rounded border-0"
-              loading="lazy"
-            />
-            <p className="text-xs text-gray-500">
-              Se il punto sulla mappa non è corretto, correggi l&apos;indirizzo (es. aggiungi numero civico o CAP) e verifica di nuovo.
-            </p>
-          </div>
-        )}
+        <AddressField value={address} onChange={setAddress} />
 
         <label className="block text-sm font-medium">Data e ora</label>
         <input className="input" type="datetime-local" value={dataOra} onChange={(e) => setDataOra(e.target.value)} required />

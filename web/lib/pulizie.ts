@@ -61,6 +61,7 @@ const ERROR_LABEL: Record<string, string> = {
   not_in_progress: 'Il lavoro non risulta iniziato',
   payment_not_held: 'Il pagamento non risulta bloccato in garanzia',
   provider_not_onboarded: 'Il professionista non ha ancora completato la configurazione dei pagamenti',
+  client_payment_method_missing: 'Aggiungi una carta in “Pagamenti” per confermare un professionista con P.IVA',
   invalid_code: 'Codice non valido: controlla le 6 cifre',
   not_your_delivery: 'Questo QR/codice non appartiene a un tuo lavoro',
   not_completed: 'Il lavoro non è ancora completato',

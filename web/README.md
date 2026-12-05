@@ -57,8 +57,34 @@ Pulizie**, end-to-end:
 - Fuori scope: valutazione del cliente da parte del fornitore
   (`rate-client`, Spec 4), no-show e cancellazione lato fornitore.
 
-**Non ancora fatto, prossimi blocchi**: le altre 3 verticali dedicate
-(Artigiani, Babysitting, Driver), le 5 categorie generiche
+**Artigiani (Blocco 11)** — porting completo di `backend/routers/artigiani.py`,
+contratto in `lib/artigiani.ts` (nessun QR: fase 2 preventivo + extra, hold
+in più fasi liberati tutti al complete):
+
+- Cliente: `/client/artigiani` (lista), `/new` (mestiere → diagnosi con
+  parametri o intervento a prezzo fisso → quando → indirizzo geocodificato →
+  binario solo per mestieri `libretto` → stima live con `POST /estimate`),
+  `/[id]` (proposte → conferma, preventivo accetta/rifiuta, extra
+  approva/rifiuta, completa, recensione, garanzia entro `garanzia_giorni`).
+- Fornitore: `/provider/artigiani/listino` (un listino per mestiere +
+  upload abilitazione/F-Gas come data URL), `/incoming` (proponiti al prezzo
+  del listino o rifiuta), `/lavori` (da `GET /provider/jobs`), `/[id]`
+  (esito sopralluogo o preventivo a voci, extra, completa).
+- Indirizzo: componente condiviso `components/AddressField.tsx` (estratto
+  dal form Pulizie, stesso proxy `/api/geocode`), usato da entrambe le
+  verticali.
+
+**Pagamenti binario impresa (condivisi da tutte le verticali)**:
+
+- Cliente `/client/pagamenti`: `POST /pay/setup-card` → Stripe Checkout
+  (setup) → ritorno su `/portafoglio` (percorso fissato dal backend) →
+  `GET /pay/setup-card/status/{session_id}`.
+- Fornitore `/provider/pagamenti`: `POST /connect/onboarding-link` →
+  onboarding Stripe → ritorno su `/payments-settings` → `GET /connect/status`.
+- Le pagine di dettaglio mostrano l'invito a salvare la carta / attivare
+  Stripe solo quando serve (binario impresa).
+
+**Non ancora fatto, prossimi blocchi**: Babysitting e Driver, le 5 categorie generiche
 (`generic_requests.py`), l'area Business/Prossimità,
 pagamenti/portafoglio reali (nel vecchio `jobby-web` erano solo vetrina, qui
 non ancora costruiti), e la UI di scelta ruolo/registrazione provider.
