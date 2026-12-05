@@ -1,4 +1,8 @@
+'use client'
+
 import Link from 'next/link'
+import { useAuth } from '@/lib/AuthContext'
+import { providerServices } from '@/lib/onboarding'
 
 function Tile({ href, icon, title, sub, wide = false }: { href: string; icon: string; title: string; sub: string; wide?: boolean }) {
   return (
@@ -11,8 +15,16 @@ function Tile({ href, icon, title, sub, wide = false }: { href: string; icon: st
 }
 
 export default function ProviderHome() {
+  const { user } = useAuth()
+  const noServices = !!user && providerServices(user).length === 0
   return (
     <div className="space-y-8">
+      {noServices && (
+        <Link href="/diventa-fornitore" className="card block border-2 border-jobby-accent hover:shadow-md transition-shadow">
+          <p className="font-semibold">⚠️ Completa il tuo profilo fornitore</p>
+          <p className="text-xs text-gray-500">Scegli i servizi che offri e la zona in cui lavori.</p>
+        </Link>
+      )}
       <section className="space-y-3">
         <h1 className="text-xl font-bold text-jobby-navy">Pulizie</h1>
         <div className="grid grid-cols-2 gap-3">
@@ -35,6 +47,14 @@ export default function ProviderHome() {
         <span>
           <span className="font-semibold">🏦 Pagamenti</span>
           <span className="block text-xs text-gray-500">Attiva Stripe per ricevere i compensi come impresa / P.IVA</span>
+        </span>
+        <span className="text-gray-400">›</span>
+      </Link>
+
+      <Link href="/diventa-fornitore" className="card flex items-center justify-between hover:shadow-md transition-shadow">
+        <span>
+          <span className="font-semibold">🧰 Profilo fornitore</span>
+          <span className="block text-xs text-gray-500">Servizi offerti, raggio d’azione e contatti</span>
         </span>
         <span className="text-gray-400">›</span>
       </Link>

@@ -84,6 +84,28 @@ in più fasi liberati tutti al complete):
 - Le pagine di dettaglio mostrano l'invito a salvare la carta / attivare
   Stripe solo quando serve (binario impresa).
 
+**Registrazione fornitore e cambio ruolo (Blocco 12)** — nessuna modifica backend:
+
+- `/register`: scelta ruolo Cliente / Fornitore / Entrambi (telefono
+  obbligatorio per i fornitori), salvata in `user_metadata.onboarding` e
+  applicata al primo login con `POST /onboarding/complete`
+  (`lib/onboarding.ts`). Chi si iscrive come fornitore viene mandato a
+  `/diventa-fornitore?nuovo=1`.
+- `/diventa-fornitore`: per un cliente aggiunge il profilo fornitore
+  (`POST /onboarding/complete` con `role: "both"`, il profilo cliente resta),
+  poi salva servizi (`skills`, da `GET /categories/home`) e raggio operativo
+  con `PATCH /profile`. Il raggio NON passa da `/onboarding/complete`: con
+  `both` sovrascriverebbe anche il raggio di ricerca del cliente. Per chi è
+  già fornitore la stessa pagina modifica servizi/raggio/contatti; le
+  categorie di prossimità già salvate si conservano.
+- Link: "Diventa fornitore" (header + dashboard cliente, solo `role: client`),
+  "Diventa anche cliente" (header fornitore, solo `role: provider`),
+  "Profilo fornitore" e avviso "completa il profilo" se non ci sono servizi
+  (dashboard fornitore).
+- Stato `pending`: il primo passaggio a fornitore mette `users.status =
+  'pending'` (coda jobby-admin), ma oggi nessun endpoint lo fa rispettare —
+  il nuovo fornitore lavora subito. Da decidere prima degli utenti reali.
+
 **Non ancora fatto, prossimi blocchi**: Babysitting e Driver, le 5 categorie generiche
 (`generic_requests.py`), l'area Business/Prossimità,
 pagamenti/portafoglio reali (nel vecchio `jobby-web` erano solo vetrina, qui

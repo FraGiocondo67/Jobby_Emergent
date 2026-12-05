@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import { useAuth } from '@/lib/AuthContext'
 
 /**
  * Dashboard cliente — Pulizie e Artigiani sono collegate al backend reale
@@ -6,6 +9,7 @@ import Link from 'next/link'
  * categorie generiche seguono lo stesso pattern, una alla volta.
  */
 export default function ClientHome() {
+  const { user } = useAuth()
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-jobby-navy">Cosa ti serve?</h1>
@@ -38,6 +42,15 @@ export default function ClientHome() {
         </span>
         <span className="text-gray-400">›</span>
       </Link>
+      {user?.role === 'client' && (
+        <Link href="/diventa-fornitore" className="card flex items-center justify-between hover:shadow-md transition-shadow">
+          <span>
+            <span className="font-semibold">🧰 Diventa fornitore</span>
+            <span className="block text-xs text-gray-500">Offri anche tu i tuoi servizi, senza perdere l’area Cliente</span>
+          </span>
+          <span className="text-gray-400">›</span>
+        </Link>
+      )}
     </div>
   )
 }

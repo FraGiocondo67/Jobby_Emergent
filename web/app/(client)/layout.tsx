@@ -36,6 +36,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
               Passa a Fornitore
             </Link>
           )}
+          {user.role === 'client' && (
+            <Link href="/diventa-fornitore" className="text-white/70 hover:text-white">
+              Diventa fornitore
+            </Link>
+          )}
           <span className="text-white/70">{user.full_name || user.email}</span>
           <button
             onClick={async () => {

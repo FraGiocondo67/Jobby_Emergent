@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { completeOnboardingFromMetadata } from '@/lib/onboarding'
+import { useAuth } from '@/lib/AuthContext'
 
 export default function LoginPage() {
   const router = useRouter()
+  const { refresh } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -23,13 +25,18 @@ export default function LoginPage() {
       setLoading(false)
       return
     }
+    let applied: Awaited<ReturnType<typeof completeOnboardingFromMetadata>> = null
     try {
-      await completeOnboardingFromMetadata()
+      applied = await completeOnboardingFromMetadata()
     } catch {
       // onboarding pendente non applicato: non blocca il login, verrà ritentato
       // al prossimo accesso (nessun dato perso — resta in user_metadata finché non riesce).
     }
-    router.replace('/')
+    // onAuthStateChange ha già caricato /auth/me, ma con il ruolo di PRIMA
+    // dell'onboarding: si ricarica, altrimenti '/' smisterebbe sul ruolo vecchio.
+    if (applied) await refresh()
+    // Iscritto ora come fornitore: prima di tutto sceglie i servizi offerti.
+    router.replace(applied === 'provider' || applied === 'both' ? '/diventa-fornitore?nuovo=1' : '/')
   }
 
   return (

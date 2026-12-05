@@ -1,13 +1,32 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
+import { api } from '@/lib/api'
 
 export default function ProviderLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth()
+  const { user, loading, signOut, refresh } = useAuth()
   const router = useRouter()
+  const [addingClient, setAddingClient] = useState(false)
+
+  // Fornitore puro → aggiunge anche il profilo cliente (role "both"): il
+  // backend crea profiles_client e non tocca il profilo fornitore né lo
+  // stato di approvazione (routers/onboarding.py).
+  async function becomeClient() {
+    if (!window.confirm('Vuoi attivare anche l’area Cliente per richiedere servizi?')) return
+    setAddingClient(true)
+    try {
+      await api('/onboarding/complete', { method: 'POST', body: { role: 'both' } })
+      await refresh()
+      router.push('/client')
+    } catch {
+      window.alert('Non è stato possibile attivare l’area Cliente. Riprova.')
+    } finally {
+      setAddingClient(false)
+    }
+  }
 
   useEffect(() => {
     if (loading) return
@@ -35,6 +54,11 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
             <Link href="/client" className="text-white/70 hover:text-white">
               Passa a Cliente
             </Link>
+          )}
+          {user.role === 'provider' && (
+            <button onClick={becomeClient} disabled={addingClient} className="text-white/70 hover:text-white disabled:opacity-50">
+              {addingClient ? 'Attivazione…' : 'Diventa anche cliente'}
+            </button>
           )}
           <span className="text-white/70">{user.full_name || user.email}</span>
           <button
