@@ -84,6 +84,26 @@ in più fasi liberati tutti al complete):
 - Le pagine di dettaglio mostrano l'invito a salvare la carta / attivare
   Stripe solo quando serve (binario impresa).
 
+**Babysitting (Blocco 13)** — porting di `backend/routers/babysitting.py`,
+contratto in `lib/babysitting.ts` (binari `persona_lf` / `piva`, NON "impresa"):
+
+- Cliente: `/client/babysitting/bambini` (schede bambino, consenso
+  obbligatorio), `/client/babysitting` (lista), `/new` (bambini → orari →
+  serale/festivo → ricorrenza → aiuto compiti → indirizzo → binario con stima
+  di ENTRAMBI i binari in una chiamata), `/[id]` (proposte → conferma,
+  incontro video/di persona, codice inizio e fine a 4 cifre, aggiungi bambino,
+  SOS, recensione, annulla con rimborso a scaglioni).
+- Fornitore: `/provider/babysitting/profilo` (profilo esteso + upload
+  casellario), `/listino`, `/incoming`, `/lavori` (da `GET /provider/jobs`),
+  `/[id]` (proponi/rifiuta, genera codici, accetta/rifiuta bambino in più, SOS).
+- Componenti: `components/babysitting/BsSummary.tsx` (mostra `bambini_full`
+  solo se il backend lo manda, altrimenti `bambini_generic`),
+  `components/babysitting/EmergencyButton.tsx`.
+- Matching (RPC `babysitting_compatible_providers`): solo fornitori con
+  `users.status = 'active'` (i nuovi fornitori `pending` non ricevono
+  richieste) e, per `persona_lf`, con `documents.babysitting_lf_inps_registered`
+  — chiave che nessun endpoint scrive oggi (vedi nota nel commit).
+
 **Registrazione fornitore e cambio ruolo (Blocco 12)** — nessuna modifica backend:
 
 - `/register`: scelta ruolo Cliente / Fornitore / Entrambi (telefono
@@ -106,7 +126,7 @@ in più fasi liberati tutti al complete):
   'pending'` (coda jobby-admin), ma oggi nessun endpoint lo fa rispettare —
   il nuovo fornitore lavora subito. Da decidere prima degli utenti reali.
 
-**Non ancora fatto, prossimi blocchi**: Babysitting e Driver, le 5 categorie generiche
+**Non ancora fatto, prossimi blocchi**: Driver, le 5 categorie generiche
 (`generic_requests.py`), l'area Business/Prossimità,
 pagamenti/portafoglio reali (nel vecchio `jobby-web` erano solo vetrina, qui
 non ancora costruiti), e la UI di scelta ruolo/registrazione provider.

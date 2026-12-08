@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
 
 /**
- * Dashboard cliente — Pulizie e Artigiani sono collegate al backend reale
- * (vedi JOBBY_jobbyweb_backend_mapping.md). Babysitting, Driver e le 5
+ * Dashboard cliente — Pulizie, Artigiani e Babysitting sono collegate al backend reale
+ * (vedi JOBBY_jobbyweb_backend_mapping.md). Driver e le 5
  * categorie generiche seguono lo stesso pattern, una alla volta.
  */
 export default function ClientHome() {
@@ -24,11 +24,11 @@ export default function ClientHome() {
           <p className="font-semibold">Artigiani</p>
           <p className="text-xs text-gray-500">Idraulico, elettricista, tuttofare…</p>
         </Link>
-        <div className="card opacity-50 cursor-not-allowed">
+        <Link href="/client/babysitting" className="card hover:shadow-md transition-shadow">
           <div className="text-3xl mb-2">👶</div>
           <p className="font-semibold">Babysitting</p>
-          <p className="text-xs text-gray-500">Presto disponibile</p>
-        </div>
+          <p className="text-xs text-gray-500">Babysitter e aiuto compiti</p>
+        </Link>
         <div className="card opacity-50 cursor-not-allowed">
           <div className="text-3xl mb-2">🚗</div>
           <p className="font-semibold">Driver</p>

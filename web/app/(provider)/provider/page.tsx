@@ -43,6 +43,16 @@ export default function ProviderHome() {
         </div>
       </section>
 
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold text-jobby-navy">Babysitting</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Tile href="/provider/babysitting/lavori" icon="👶" title="I miei lavori" sub="Incontro, codici di inizio e fine" wide />
+          <Tile href="/provider/babysitting/incoming" icon="📥" title="Richieste in arrivo" sub="Proponiti alle famiglie" />
+          <Tile href="/provider/babysitting/listino" icon="💶" title="Il tuo listino" sub="Tariffe, maggiorazioni, materie" />
+          <Tile href="/provider/babysitting/profilo" icon="🪪" title="Profilo e casellario" sub="Esperienza, lingue, presentazione" wide />
+        </div>
+      </section>
+
       <Link href="/provider/pagamenti" className="card flex items-center justify-between hover:shadow-md transition-shadow">
         <span>
           <span className="font-semibold">🏦 Pagamenti</span>
@@ -59,7 +69,7 @@ export default function ProviderHome() {
         <span className="text-gray-400">›</span>
       </Link>
 
-      <p className="text-xs text-gray-400">Babysitting e Driver seguono con lo stesso pattern nei prossimi blocchi.</p>
+      <p className="text-xs text-gray-400">Driver segue con lo stesso pattern nei prossimi blocchi.</p>
     </div>
   )
 }
