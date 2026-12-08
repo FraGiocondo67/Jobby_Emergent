@@ -485,6 +485,32 @@ async def admin_pending(_=Depends(require_admin)):
     return out
 
 
+class AdminInpsIn(BaseModel):
+    registered: bool
+
+
+# 08/12/2026: la registrazione INPS del Libretto Famiglia
+# (documents.lf_inps_registered) era impostabile solo dal fornitore stesso
+# (POST /onboarding/lf/inps, che l'app chiama solo con false dopo la delega).
+# Nessuno poteva confermarla, e i matching che la richiedono (es. RPC
+# babysitting_compatible_providers per persona_lf) restavano vuoti anche per
+# fornitori approvati. L'admin la conferma dopo aver verificato la
+# registrazione sul portale INPS.
+@router.post("/admin/onboarding/{user_id}/lf-inps")
+async def admin_set_inps(user_id: str, body: AdminInpsIn, _=Depends(require_admin)):
+    provider = _provider_row(user_id)
+    documents = dict(provider.get("documents") or {})
+    documents["lf_inps_registered"] = body.registered
+    if body.registered:
+        documents["lf_inps_confirmed_at"] = now_iso()
+    _save_documents(user_id, documents)
+    msg = ("Registrazione INPS confermata: ora puoi ricevere richieste con Libretto Famiglia."
+           if body.registered else
+           "La registrazione INPS per il Libretto Famiglia non risulta ancora completata.")
+    await notify(user_id, "kyc_update", "Libretto Famiglia", msg, "profile", user_id)
+    return {"user_id": user_id, "lf_inps_registered": body.registered}
+
+
 class AdminDecisionIn(BaseModel):
     action: str   # approve | suspend | reject | waitlist | convert_lf
 
