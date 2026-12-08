@@ -440,7 +440,7 @@ async def admin_pending(_=Depends(require_admin)):
     # (stesso approccio pragmatico già usato in admin_reviews_pending/
     # admin_renewals per condizioni su dati annidati).
     res = (
-        db.table("profiles_provider").select("*, users!inner(id, full_name, email, role, status, is_email_verified)")
+        db.table("profiles_provider").select("*, users!inner(id, full_name, email, phone, role, status, is_email_verified)")
         .order("created_at", desc=True).limit(1000).execute()
     )
     out = []
@@ -449,12 +449,22 @@ async def admin_pending(_=Depends(require_admin)):
         if u.get("status") != "pending":
             continue
         documents = p.get("documents") or {}
-        # Solo chi ha davvero completato il submit (submitted_at) o è in
-        # lista d'attesa è "in coda" — gli altri sono ancora "incompleto" e
-        # non serve mostrarli in questa lista.
-        if not (documents.get("submitted_at") or documents.get("onboarding_waitlisted")):
+        fiscal = p.get("fiscal_data") or {}
+        # 08/12/2026: i fornitori iscritti dal sito (web/, Blocco 12 —
+        # /diventa-fornitore) non passano dall'onboarding KYC dell'app, quindi
+        # non hanno mai submitted_at e restavano 'pending' senza comparire qui.
+        # Si riconoscono da: servizi scelti (skills) ma nessun dato fiscale.
+        # Chi lascia a metà l'onboarding mobile ha già profile_type (step
+        # "data", che precede "attivita") e resta escluso come prima.
+        web_signup = bool(p.get("skills")) and not fiscal.get("profile_type") and not documents.get("submitted_at")
+        # Solo chi ha davvero completato il submit (submitted_at), è in lista
+        # d'attesa o si è iscritto dal sito è "in coda" — gli altri sono ancora
+        # "incompleto" e non serve mostrarli in questa lista.
+        if not (documents.get("submitted_at") or documents.get("onboarding_waitlisted") or web_signup):
             continue
-        out.append({**u, "provider_state": provider_state(u, p), "business_name": (p.get("business_data") or {}).get("business_name"),
+        out.append({**u, "provider_state": provider_state(u, p),
+                    "signup_source": "web" if web_signup else "app", "skills": p.get("skills") or [],
+                    "phone": u.get("phone"), "business_name": (p.get("business_data") or {}).get("business_name"),
                     "vat_number": (p.get("business_data") or {}).get("vat_number"), "codice_fiscale": (p.get("fiscal_data") or {}).get("codice_fiscale"),
                     "iban": (p.get("fiscal_data") or {}).get("iban"), "provider_profile_type": (p.get("fiscal_data") or {}).get("profile_type"),
                     "address": (p.get("business_data") or {}).get("address"), "id_document_front": documents.get("id_document_front"),
