@@ -14,6 +14,7 @@ from routers import listino
 from routers import geo
 from routers import stripe_connect
 from routers import admin_users
+from routers import admin_missions
 from routers import categories
 from routers import generic_requests
 from routers import profile
@@ -61,6 +62,7 @@ api.include_router(geo.router)
 api.include_router(delivery.router)
 api.include_router(provider_onboarding.router)
 api.include_router(admin_users.router)
+api.include_router(admin_missions.router)
 api.include_router(categories.router)
 api.include_router(generic_requests.router)
 api.include_router(profile.router)
