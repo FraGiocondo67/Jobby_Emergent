@@ -42,6 +42,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             </Link>
           )}
           <span className="text-white/70">{user.full_name || user.email}</span>
+          <Link href="/client/impostazioni" className="text-white/70 hover:text-white" title="Impostazioni">
+            ⚙ Impostazioni
+          </Link>
           <button
             onClick={async () => {
               await signOut()

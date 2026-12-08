@@ -61,6 +61,9 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
             </button>
           )}
           <span className="text-white/70">{user.full_name || user.email}</span>
+          <Link href="/provider/impostazioni" className="text-white/70 hover:text-white" title="Impostazioni">
+            ⚙ Impostazioni
+          </Link>
           <button
             onClick={async () => {
               await signOut()
