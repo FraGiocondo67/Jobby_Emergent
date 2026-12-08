@@ -1096,6 +1096,39 @@ async def admin_casellario(user_id: str, body: CasellarioDecisionIn, _=Depends(r
     return {"user_id": user_id, "casellario_verified": body.verified, "expires_at": documents.get("casellario_expires")}
 
 
+# Casellari caricati e non ancora verificati (gap 08/12/2026): GET
+# /admin/renewals vede solo i casellari con `casellario_expires`, che nasce
+# SOLO alla verifica — un certificato caricato e mai verificato non compariva
+# in nessuna lista del pannello. Si leggono solo le chiavi jsonb necessarie
+# (non l'immagine base64), l'anteprima resta su GET /admin/users/{id}.
+@router.get("/admin/babysitting/casellari/pending")
+async def admin_casellari_pending(_=Depends(require_admin)):
+    res = (
+        db.table("profiles_provider")
+        .select("user_id, skills, business_data->>business_name, "
+                "casellario_uploaded_at:documents->>casellario_uploaded_at, "
+                "casellario_verified:documents->>casellario_verified, "
+                "casellario_expires:documents->>casellario_expires, "
+                "users!inner(full_name, email, status)")
+        .limit(2000).execute()
+    )
+    out = []
+    for p in (res.data or []):
+        if not p.get("casellario_uploaded_at"):
+            continue
+        if str(p.get("casellario_verified")).lower() == "true":
+            continue
+        u = p.get("users") or {}
+        out.append({
+            "user_id": p["user_id"], "name": p.get("business_name") or u.get("full_name"),
+            "email": u.get("email"), "user_status": u.get("status"),
+            "uploaded_at": p["casellario_uploaded_at"], "previous_expires_at": p.get("casellario_expires"),
+            "babysitting": "babysitting" in (p.get("skills") or []),
+        })
+    out.sort(key=lambda x: x["uploaded_at"])
+    return {"items": out}
+
+
 class FeeIn(BaseModel):
     fee_pct: float
 
