@@ -21,7 +21,7 @@ router = APIRouter()
 async def list_categories(_=Depends(get_current_user)):
     res = (
         db.table("service_categories")
-        .select("id, slug, name_it, name_en, icon, category_type, requires_kyc, questions")
+        .select("id, slug, name_it, name_en, name_fr, name_de, name_ru, icon, category_type, requires_kyc, questions")
         .eq("is_active", True)
         .order("category_type")
         .order("sort_order")
@@ -54,13 +54,25 @@ async def list_categories(_=Depends(get_current_user)):
 _CAT_ID_OVERRIDES = {"housekeeping": "pulizie"}
 
 
+# BLOCCO 20d (i18n): oltre a it/en, la label porta fr/de/ru quando la
+# colonna e' compilata. Se manca, la chiave non c'e' e il client ripiega
+# sull'inglese (vedi loc() in web/lib/i18n).
+def _label(row: dict, slug: str) -> dict:
+    out = {"it": row.get("name_it") or slug, "en": row.get("name_en") or slug}
+    for lang in ("fr", "de", "ru"):
+        v = row.get(f"name_{lang}")
+        if v:
+            out[lang] = v
+    return out
+
+
 def _shape_for_app(row: dict) -> dict:
     slug = row["slug"]
     return {
         "cat_id": _CAT_ID_OVERRIDES.get(slug, slug),
         "slug": slug,
         "emoji": row.get("icon") or "🔹",
-        "label": {"it": row.get("name_it") or slug, "en": row.get("name_en") or slug},
+        "label": _label(row, slug),
         "questions": row.get("questions") or [],
     }
 
@@ -69,7 +81,7 @@ def _shape_for_app(row: dict) -> dict:
 async def list_categories_for_app(_=Depends(get_current_user)):
     res = (
         db.table("service_categories")
-        .select("id, slug, name_it, name_en, icon, category_type, requires_kyc, questions")
+        .select("id, slug, name_it, name_en, name_fr, name_de, name_ru, icon, category_type, requires_kyc, questions")
         .eq("is_active", True)
         .order("sort_order")
         .execute()
@@ -105,7 +117,7 @@ async def list_categories_for_app(_=Depends(get_current_user)):
 @router.get("/categories/{cat_id}")
 async def get_category(cat_id: str, _=Depends(get_current_user)):
     res = db.table("service_categories").select(
-        "id, slug, name_it, name_en, icon, category_type, requires_kyc, questions, is_active"
+        "id, slug, name_it, name_en, name_fr, name_de, name_ru, icon, category_type, requires_kyc, questions, is_active"
     ).eq("slug", cat_id).limit(1).execute()
     if not res.data:
         # alcuni cat_id esposti alla app sono override (es. "pulizie" ->
@@ -114,7 +126,7 @@ async def get_category(cat_id: str, _=Depends(get_current_user)):
         alt = reverse.get(cat_id)
         if alt:
             res = db.table("service_categories").select(
-                "id, slug, name_it, name_en, icon, category_type, requires_kyc, questions, is_active"
+                "id, slug, name_it, name_en, name_fr, name_de, name_ru, icon, category_type, requires_kyc, questions, is_active"
             ).eq("slug", alt).limit(1).execute()
     if not res.data or not res.data[0].get("is_active"):
         raise HTTPException(status_code=404, detail="category_not_found")
@@ -133,6 +145,11 @@ async def get_category(cat_id: str, _=Depends(get_current_user)):
 class CategoryAdminPatchIn(BaseModel):
     name_it: Optional[str] = None
     name_en: Optional[str] = None
+    # BLOCCO 20d: traduzioni opzionali (colonne gia' presenti). Una stringa
+    # vuota le azzera (diventa NULL), vedi admin_update_category.
+    name_fr: Optional[str] = None
+    name_de: Optional[str] = None
+    name_ru: Optional[str] = None
     icon: Optional[str] = None
     sort_order: Optional[int] = None
     requires_kyc: Optional[bool] = None
@@ -157,6 +174,9 @@ class CategoryAdminCreateIn(BaseModel):
     slug: str
     name_it: str
     name_en: str
+    name_fr: Optional[str] = None
+    name_de: Optional[str] = None
+    name_ru: Optional[str] = None
     category_type: str = "standard"
     icon: Optional[str] = None
     sort_order: int = 0
@@ -178,6 +198,9 @@ async def admin_create_category(body: CategoryAdminCreateIn, _=Depends(require_a
         "slug": slug, "name_it": body.name_it.strip(), "name_en": body.name_en.strip(),
         "category_type": body.category_type, "icon": body.icon, "sort_order": body.sort_order,
         "requires_kyc": body.requires_kyc, "is_active": body.is_active,
+        "name_fr": (body.name_fr or "").strip() or None,
+        "name_de": (body.name_de or "").strip() or None,
+        "name_ru": (body.name_ru or "").strip() or None,
     }
     res = db.table("service_categories").insert(row).execute()
     if not res.data:
@@ -189,7 +212,7 @@ async def admin_create_category(body: CategoryAdminCreateIn, _=Depends(require_a
 async def admin_list_categories(_=Depends(require_admin)):
     res = (
         db.table("service_categories")
-        .select("id, slug, name_it, name_en, icon, category_type, requires_kyc, is_active, sort_order, questions")
+        .select("id, slug, name_it, name_en, name_fr, name_de, name_ru, icon, category_type, requires_kyc, is_active, sort_order, questions")
         .order("category_type")
         .order("sort_order")
         .execute()
@@ -210,6 +233,9 @@ async def admin_toggle_category(category_id: str, _=Depends(require_admin)):
 @router.put("/admin/categories/{category_id}")
 async def admin_update_category(category_id: str, body: CategoryAdminPatchIn, _=Depends(require_admin)):
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    for k in ("name_fr", "name_de", "name_ru"):
+        if k in updates:
+            updates[k] = updates[k].strip() or None
     if not updates:
         raise HTTPException(status_code=400, detail="no_fields_to_update")
     res = db.table("service_categories").update(updates).eq("id", category_id).execute()
