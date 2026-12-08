@@ -45,7 +45,7 @@ export default function PaymentMethodCard({ compact = false }: { compact?: boole
           : 'Per confermare un professionista con P.IVA serve una carta salvata: l’importo resta bloccato in garanzia fino a fine lavoro.'}
       </p>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button onClick={startSetup} disabled={busy} className="btn-primary text-sm">
+      <button type="button" onClick={startSetup} disabled={busy} className="btn-primary text-sm">
         {busy ? 'Apertura di Stripe…' : hasCard ? 'Sostituisci carta' : 'Aggiungi una carta'}
       </button>
       <p className="text-xs text-gray-400">I dati della carta vengono inseriti su Stripe, non su JOBBY.</p>

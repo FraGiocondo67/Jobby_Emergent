@@ -29,11 +29,11 @@ export default function ClientHome() {
           <p className="font-semibold">Babysitting</p>
           <p className="text-xs text-gray-500">Babysitter e aiuto compiti</p>
         </Link>
-        <div className="card opacity-50 cursor-not-allowed">
+        <Link href="/client/driver" className="card hover:shadow-md transition-shadow">
           <div className="text-3xl mb-2">🚗</div>
           <p className="font-semibold">Driver</p>
-          <p className="text-xs text-gray-500">Presto disponibile</p>
-        </div>
+          <p className="text-xs text-gray-500">NCC e taxi</p>
+        </Link>
       </div>
       <Link href="/client/pagamenti" className="card flex items-center justify-between hover:shadow-md transition-shadow">
         <span>
