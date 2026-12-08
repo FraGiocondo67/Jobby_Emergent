@@ -6,6 +6,8 @@ import { api } from '@/lib/api'
 import { ArtConfig, describeParams, errorMessage, eur, paramsValid } from '@/lib/artigiani'
 import AddressField, { AddressValue, EMPTY_ADDRESS, addressCoords } from '@/components/AddressField'
 import ParamField from '@/components/ParamField'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 interface Estimate {
   providers: number
@@ -20,6 +22,7 @@ function todayIso() {
 
 export default function NuovaRichiestaArtigiani() {
   const router = useRouter()
+  const t = useT()
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -68,7 +71,7 @@ export default function NuovaRichiestaArtigiani() {
       setRouteHint(null)
       return
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<{ suggested_mestiere: string | null; mestiere_label: string | null }>('/artigiani/route-check', {
         method: 'POST',
         body: { descrizione: txt },
@@ -76,7 +79,7 @@ export default function NuovaRichiestaArtigiani() {
         .then((r) => setRouteHint(r.suggested_mestiere ? (r.mestiere_label ?? r.suggested_mestiere) : null))
         .catch(() => setRouteHint(null))
     }, 600)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [params.descrizione, isTuttofare, modalita])
 
   // Stima live: solo con mestiere, indirizzo verificato e (se a prezzo fisso) intervento scelto.
@@ -85,7 +88,7 @@ export default function NuovaRichiestaArtigiani() {
       setEstimate(null)
       return
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<Estimate>('/artigiani/estimate', {
         method: 'POST',
         body: { mestiere, modalita, intervento_id: interventoId, binario, urgente, lat: coords.lat, lng: coords.lng },
@@ -93,7 +96,7 @@ export default function NuovaRichiestaArtigiani() {
         .then(setEstimate)
         .catch(() => setEstimate(null))
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mestiere, modalita, interventoId, binario, urgente, coords?.lat, coords?.lng])
 
@@ -139,14 +142,14 @@ export default function NuovaRichiestaArtigiani() {
   }
 
   if (error && !config) return <p className="text-sm text-red-600">{error}</p>
-  if (!config) return <p className="text-gray-400">Caricamento…</p>
+  if (!config) return <p className="text-gray-400">{t('common.loading')}</p>
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pb-10">
-      <h1 className="text-xl font-bold text-jobby-navy">Nuova richiesta Artigiani</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('artigiani.client.newTitle')}</h1>
 
       <section className="card space-y-3">
-        <p className="text-sm font-medium">Di chi hai bisogno?</p>
+        <p className="text-sm font-medium">{t('artigiani.client.who')}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {config.mestieri.map((x) => (
             <button
@@ -157,8 +160,8 @@ export default function NuovaRichiestaArtigiani() {
               className={`rounded-xl border p-3 text-left ${mestiere === x.id ? 'border-jobby-accent bg-jobby-accent/10' : 'border-gray-200'}`}
             >
               <span className="text-2xl">{x.icon ?? '🛠️'}</span>
-              <p className="font-medium text-sm mt-1">{x.it}</p>
-              {x.abilitazione && <p className="text-[11px] text-gray-500">Professionista abilitato</p>}
+              <p className="font-medium text-sm mt-1">{loc(x)}</p>
+              {x.abilitazione && <p className="text-[11px] text-gray-500">{t('artigiani.client.licensed')}</p>}
             </button>
           ))}
         </div>
@@ -166,7 +169,7 @@ export default function NuovaRichiestaArtigiani() {
 
       {m && (
         <section className="card space-y-3">
-          <p className="text-sm font-medium">Cosa serve?</p>
+          <p className="text-sm font-medium">{t('artigiani.client.what')}</p>
           {paniere.length > 0 && (
             <div className="flex gap-2">
               <button
@@ -175,7 +178,7 @@ export default function NuovaRichiestaArtigiani() {
                 aria-pressed={modalita === 'diagnosi'}
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm ${modalita === 'diagnosi' ? 'border-jobby-accent bg-jobby-accent/10 font-medium' : 'border-gray-200'}`}
               >
-                🔍 Sopralluogo / diagnosi
+                {t('artigiani.client.diagnosis')}
               </button>
               <button
                 type="button"
@@ -183,7 +186,7 @@ export default function NuovaRichiestaArtigiani() {
                 aria-pressed={modalita === 'paniere'}
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm ${modalita === 'paniere' ? 'border-jobby-accent bg-jobby-accent/10 font-medium' : 'border-gray-200'}`}
               >
-                📋 Intervento a prezzo fisso
+                {t('artigiani.client.fixed')}
               </button>
             </div>
           )}
@@ -194,15 +197,15 @@ export default function NuovaRichiestaArtigiani() {
                 <label key={it.id} className="flex items-center justify-between gap-2 text-sm border rounded-lg px-3 py-2">
                   <span className="flex items-center gap-2">
                     <input type="radio" name="intervento" checked={interventoId === it.id} onChange={() => setInterventoId(it.id)} />
-                    {it.it}
+                    {loc(it)}
                   </span>
-                  <span className="text-gray-500">da {eur(it.prezzo)}</span>
+                  <span className="text-gray-500">{t('artigiani.client.from', { price: eur(it.prezzo) })}</span>
                 </label>
               ))}
               <textarea
                 className="input"
                 rows={2}
-                placeholder="Dettagli utili (facoltativo)"
+                placeholder={t('artigiani.client.usefulDetails')}
                 value={descrizione}
                 onChange={(e) => setDescrizione(e.target.value)}
               />
@@ -210,23 +213,21 @@ export default function NuovaRichiestaArtigiani() {
           ) : (
             <div className="space-y-4">
               <p className="text-xs text-gray-500">
-                Il tecnico viene a vedere il problema: paghi il diritto di chiamata e, se serve un lavoro più grande, ti
-                invia un preventivo da accettare o rifiutare.
+                {t('artigiani.client.diagnosisInfo')}
               </p>
               {paramDefs.map((d) => (
                 <ParamField key={d.id} def={d} value={params[d.id]} onChange={(v) => setParams((p) => ({ ...p, [d.id]: v }))} />
               ))}
               {routeHint && (
                 <p className="text-sm text-amber-700 bg-amber-50 rounded-lg p-2">
-                  Sembra un lavoro da <strong>{routeHint}</strong>: per impianti serve un professionista abilitato.
-                  Valuta di scegliere quel mestiere.
+                  {t('artigiani.client.routeHint', { trade: routeHint })}
                 </p>
               )}
               {!isTuttofare && (
                 <textarea
                   className="input"
                   rows={2}
-                  placeholder="Altri dettagli (facoltativo)"
+                  placeholder={t('artigiani.client.otherDetails')}
                   value={descrizione}
                   onChange={(e) => setDescrizione(e.target.value)}
                 />
@@ -238,7 +239,7 @@ export default function NuovaRichiestaArtigiani() {
 
       {m && (
         <section className="card space-y-3">
-          <p className="text-sm font-medium">Quando?</p>
+          <p className="text-sm font-medium">{t('artigiani.client.when')}</p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -246,7 +247,7 @@ export default function NuovaRichiestaArtigiani() {
               aria-pressed={!urgente}
               className={`flex-1 rounded-lg border px-3 py-2 text-sm ${!urgente ? 'border-jobby-accent bg-jobby-accent/10 font-medium' : 'border-gray-200'}`}
             >
-              📅 Programmato
+              {t('artigiani.client.scheduled')}
             </button>
             <button
               type="button"
@@ -254,55 +255,55 @@ export default function NuovaRichiestaArtigiani() {
               aria-pressed={urgente}
               className={`flex-1 rounded-lg border px-3 py-2 text-sm ${urgente ? 'border-jobby-accent bg-jobby-accent/10 font-medium' : 'border-gray-200'}`}
             >
-              ⚡ Urgente
+              {t('artigiani.client.urgent')}
             </button>
           </div>
           {urgente ? (
             <select className="input" value={fasciaUrgenza} onChange={(e) => setFasciaUrgenza(e.target.value)}>
               {config.fasce_urgenza.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.it}
+                  {loc(f)}
                 </option>
               ))}
             </select>
           ) : (
             <div className="grid sm:grid-cols-2 gap-2">
-              <input className="input" type="date" min={todayIso()} value={giorno} onChange={(e) => setGiorno(e.target.value)} aria-label="Giorno" />
-              <select className="input" value={fasciaOraria} onChange={(e) => setFasciaOraria(e.target.value)} aria-label="Fascia oraria">
-                <option value="">Fascia oraria…</option>
+              <input className="input" type="date" min={todayIso()} value={giorno} onChange={(e) => setGiorno(e.target.value)} aria-label={t('artigiani.client.day')} />
+              <select className="input" value={fasciaOraria} onChange={(e) => setFasciaOraria(e.target.value)} aria-label={t('artigiani.client.timeSlot')}>
+                <option value="">{t('artigiani.client.timeSlotPick')}</option>
                 {config.fasce_orarie.map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.it}
+                    {loc(f)}
                   </option>
                 ))}
               </select>
             </div>
           )}
-          {urgente && <p className="text-xs text-gray-500">Gli interventi urgenti possono avere una maggiorazione.</p>}
+          {urgente && <p className="text-xs text-gray-500">{t('artigiani.client.urgentSurcharge')}</p>}
         </section>
       )}
 
       {m && (
         <section className="card space-y-3">
           <AddressField value={address} onChange={setAddress} />
-          <label className="block text-sm font-medium">Indicazioni di accesso (facoltativo)</label>
+          <label className="block text-sm font-medium">{t('artigiani.client.accessLabel')}</label>
           <input
             className="input"
-            placeholder="Es. citofono Rossi, 2° piano, parcheggio in cortile"
+            placeholder={t('artigiani.client.accessPlaceholder')}
             value={accesso}
             onChange={(e) => setAccesso(e.target.value)}
           />
-          <p className="text-xs text-gray-500">L’indirizzo e le indicazioni li vede solo il professionista che confermi.</p>
+          <p className="text-xs text-gray-500">{t('artigiani.client.addressPrivacy')}</p>
         </section>
       )}
 
       {m?.libretto && (
         <section className="card space-y-2">
-          <p className="text-sm font-medium">Con chi vuoi lavorare?</p>
+          <p className="text-sm font-medium">{t('artigiani.client.withWhom')}</p>
           {config.binari.map((b) => (
             <label key={b.id} className="flex items-start gap-2 text-sm">
               <input type="radio" name="binario" checked={binario === b.id} onChange={() => setBinario(b.id)} className="mt-1" />
-              <span>{b.it}</span>
+              <span>{loc(b)}</span>
             </label>
           ))}
         </section>
@@ -312,11 +313,11 @@ export default function NuovaRichiestaArtigiani() {
         <section className="card space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">
-              {modalita === 'paniere' ? 'Prezzo dell’intervento' : 'Diritto di chiamata'}
+              {modalita === 'paniere' ? t('artigiani.client.jobPrice') : t('artigiani.client.callOut')}
             </span>
             <span className="text-lg font-bold text-jobby-navy">
               {!coords ? (
-                <span className="text-sm font-normal text-gray-400">verifica l&apos;indirizzo</span>
+                <span className="text-sm font-normal text-gray-400">{t('req.verifyAddressFirst')}</span>
               ) : estimate?.min != null ? (
                 estimate.min === estimate.max ? eur(estimate.min) : `${eur(estimate.min)} – ${eur(estimate.max)}`
               ) : (
@@ -327,13 +328,15 @@ export default function NuovaRichiestaArtigiani() {
           {estimate && coords && (
             <p className="text-xs text-gray-500">
               {estimate.providers > 0
-                ? `${estimate.providers} professionist${estimate.providers === 1 ? 'a' : 'i'} disponibil${estimate.providers === 1 ? 'e' : 'i'} in zona.`
-                : 'Al momento nessun professionista in zona: puoi pubblicare comunque, ti avviseremo quando arriva una proposta.'}
+                ? estimate.providers === 1
+                  ? t('artigiani.client.providersOne')
+                  : t('artigiani.client.providersMany', { n: estimate.providers })
+                : t('artigiani.client.providersNone')}
             </p>
           )}
           {modalita === 'diagnosi' && (
             <p className="text-xs text-gray-500">
-              Se poi accetti un preventivo, di solito il diritto di chiamata viene scalato dal totale.
+              {t('artigiani.client.callOutDeductedHint')}
             </p>
           )}
         </section>
@@ -343,18 +346,18 @@ export default function NuovaRichiestaArtigiani() {
 
       {m && (
         <button type="submit" disabled={submitting || !canSubmit} className="btn-primary w-full">
-          {submitting ? 'Invio…' : 'Pubblica richiesta'}
+          {submitting ? t('req.sending') : t('req.publish')}
         </button>
       )}
       {m && !canSubmit && (
         <p className="text-xs text-gray-500 text-center">
           {!problemaOk
             ? modalita === 'paniere'
-              ? 'Scegli l’intervento.'
-              : 'Compila i campi obbligatori (*).'
+              ? t('artigiani.client.pickJob')
+              : t('artigiani.client.fillRequired')
             : !quandoOk
-              ? 'Indica quando.'
-              : 'Verifica l’indirizzo.'}
+              ? t('artigiani.client.sayWhen')
+              : t('artigiani.client.verifyAddress')}
         </p>
       )}
     </form>

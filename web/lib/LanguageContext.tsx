@@ -17,7 +17,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { useAuth } from './AuthContext'
-import { DEFAULT_LANG, LANG_COOKIE, type Lang, type Vars, isLang, translate } from './i18n'
+import { DEFAULT_LANG, LANG_COOKIE, type Lang, type Vars, isLang, setRuntimeLang, translate } from './i18n'
 
 interface LanguageState {
   lang: Lang
@@ -44,6 +44,8 @@ function savePreference(l: Lang) {
 export function LanguageProvider({ initialLang, children }: { initialLang: Lang; children: React.ReactNode }) {
   const { user } = useAuth()
   const [lang, setLangState] = useState<Lang>(initialLang)
+  // Sincrono, prima dei figli: gli helper fuori da React (tt/loc) usano questa.
+  setRuntimeLang(lang)
   const explicit = useRef(false)
   const syncedUser = useRef<string | null>(null)
 

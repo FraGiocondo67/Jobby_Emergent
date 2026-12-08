@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/AuthContext'
 import { api, ApiError } from '@/lib/api'
 import { hasProviderProfile, providerServices } from '@/lib/onboarding'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 /** GET /categories/home (routers/categories.py) — stesso elenco dell'app mobile. */
 interface HomeCategory {
@@ -27,6 +29,7 @@ interface HomeCategory {
 function DiventaFornitore() {
   const { user, loading, refresh } = useAuth()
   const router = useRouter()
+  const t = useT()
   const nuovo = useSearchParams().get('nuovo') === '1'
 
   const [synced, setSynced] = useState(false)
@@ -67,7 +70,7 @@ function DiventaFornitore() {
     if (!synced || !user) return
     api<{ standard: HomeCategory[] }>('/categories/home')
       .then((r) => setCats(r.standard ?? []))
-      .catch(() => setCatsError('Impossibile caricare le categorie. Riprova tra poco.'))
+      .catch(() => setCatsError(t('client.becomeProvider.catsError')))
   }, [synced, user])
 
   // Servizi già salvati che non sono nell'elenco (es. categorie di prossimità
@@ -118,7 +121,7 @@ function DiventaFornitore() {
       const attivo = !!st?.provider_state?.startsWith('attivo')
       router.replace(st && !st.onboarding_completed && !attivo ? '/diventa-fornitore/documenti' : '/provider')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Errore di rete')
+      setError(err instanceof ApiError ? err.message : t('ui.networkError'))
       setBusy(false)
     }
   }
@@ -126,7 +129,7 @@ function DiventaFornitore() {
   if (loading || !synced || !user) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-400">Caricamento…</p>
+        <p className="text-gray-400">{t('common.loading')}</p>
       </main>
     )
   }
@@ -142,7 +145,7 @@ function DiventaFornitore() {
         </Link>
         {!nuovo && (
           <Link href={already ? '/provider' : '/client'} className="text-sm text-white/70 hover:text-white">
-            Annulla
+            {t('client.becomeProvider.cancel')}
           </Link>
         )}
       </header>
@@ -151,20 +154,18 @@ function DiventaFornitore() {
         <form onSubmit={submit} className="space-y-5">
           <div className="space-y-1">
             <h1 className="text-xl font-bold text-jobby-navy">
-              {already ? (nuovo ? 'Completa il tuo profilo fornitore' : 'Il tuo profilo fornitore') : 'Diventa fornitore'}
+              {already ? (nuovo ? t('client.becomeProvider.titleComplete') : t('client.becomeProvider.titleEdit')) : t('client.becomeProvider.titleNew')}
             </h1>
             <p className="text-sm text-gray-500">
-              {already
-                ? 'Scegli i servizi che offri e la zona in cui lavori.'
-                : 'Offri i tuoi servizi su JOBBY. Il tuo profilo cliente resta com’è: potrai passare da un’area all’altra dall’intestazione.'}
+              {already ? t('client.becomeProvider.introEdit') : t('client.becomeProvider.introNew')}
             </p>
           </div>
 
           <div className="card space-y-3">
-            <p className="font-semibold">I tuoi dati</p>
+            <p className="font-semibold">{t('client.becomeProvider.yourData')}</p>
             <input
               className="input"
-              placeholder="Nome e cognome"
+              placeholder={t('client.becomeProvider.name')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -172,7 +173,7 @@ function DiventaFornitore() {
             <input
               className="input"
               type="tel"
-              placeholder="Telefono"
+              placeholder={t('client.becomeProvider.phone')}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -181,11 +182,11 @@ function DiventaFornitore() {
 
           <div className="card space-y-3">
             <div>
-              <p className="font-semibold">Cosa offri?</p>
-              <p className="text-xs text-gray-500">Scegli almeno un servizio. Potrai cambiarli quando vuoi.</p>
+              <p className="font-semibold">{t('client.becomeProvider.whatOffer')}</p>
+              <p className="text-xs text-gray-500">{t('client.becomeProvider.whatOfferHint')}</p>
             </div>
             {catsError && <p className="text-sm text-red-600">{catsError}</p>}
-            {!cats && !catsError && <p className="text-sm text-gray-400">Caricamento categorie…</p>}
+            {!cats && !catsError && <p className="text-sm text-gray-400">{t('client.becomeProvider.catsLoading')}</p>}
             {cats && (
               <div className="flex flex-wrap gap-2">
                 {cats.map((c) => {
@@ -200,7 +201,7 @@ function DiventaFornitore() {
                         on ? 'border-jobby-accent bg-orange-50 text-jobby-navy font-medium' : 'border-gray-200 hover:border-gray-300'
                       }`}
                     >
-                      {c.emoji} {c.label.it}
+                      {c.emoji} {loc(c.label)}
                     </button>
                   )
                 })}
@@ -210,7 +211,7 @@ function DiventaFornitore() {
 
           <div className="card space-y-2">
             <div className="flex items-center justify-between">
-              <p className="font-semibold">Raggio d’azione</p>
+              <p className="font-semibold">{t('client.becomeProvider.radius')}</p>
               <span className="text-jobby-accent font-semibold">{radius} km</span>
             </div>
             <input
@@ -225,16 +226,13 @@ function DiventaFornitore() {
           </div>
 
           {!already && (
-            <p className="text-xs text-gray-500">
-              Subito dopo ti chiederemo un documento d’identità per la verifica del team JOBBY: finché il profilo non è
-              approvato non ricevi richieste, ma puoi già configurare listini e pagamenti.
-            </p>
+            <p className="text-xs text-gray-500">{t('client.becomeProvider.docsNote')}</p>
           )}
 
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button type="submit" disabled={!canSubmit} className="btn-primary w-full">
-            {busy ? 'Salvataggio…' : already ? 'Salva e continua' : 'Continua'}
+            {busy ? t('client.becomeProvider.saving') : already ? t('client.becomeProvider.saveContinue') : t('client.becomeProvider.continue')}
           </button>
         </form>
       </main>
@@ -243,11 +241,12 @@ function DiventaFornitore() {
 }
 
 export default function DiventaFornitorePage() {
+  const t = useT()
   return (
     <Suspense
       fallback={
         <main className="min-h-screen flex items-center justify-center">
-          <p className="text-gray-400">Caricamento…</p>
+          <p className="text-gray-400">{t('common.loading')}</p>
         </main>
       }
     >

@@ -5,6 +5,7 @@
  * (chiamata/paniere → preventivo → extra) e si liberano tutti al complete.
  */
 import { ApiError } from './api'
+import { apiErrorText, tt, ttFirst } from './i18n'
 
 export interface Label {
   it: string
@@ -142,53 +143,8 @@ export interface ArtRichiesta {
   my_proposal?: Proposta | null
 }
 
-export const STATO_LABEL: Record<string, string> = {
-  pubblicata: 'In cerca di un professionista',
-  in_matching: 'In cerca di un professionista',
-  con_proposte: 'Proposte ricevute',
-  confermata: 'Confermata',
-  preventivo_inviato: 'Preventivo da valutare',
-  in_corso: 'Lavoro in corso',
-  completata: 'Completata',
-  recensita: 'Completata e recensita',
-  annullata: 'Annullata',
-}
-
 export function statoLabel(stato?: string): string {
-  return STATO_LABEL[stato ?? ''] ?? stato ?? '—'
-}
-
-const ERROR_LABEL: Record<string, string> = {
-  not_found: 'Richiesta non trovata',
-  forbidden: 'Non hai accesso a questa richiesta',
-  invalid_mestiere: 'Mestiere non valido',
-  binario_not_allowed: 'Questo mestiere non ammette il Libretto Famiglia',
-  invalid_modalita: 'Modalità non valida',
-  already_closed: 'La richiesta è già chiusa',
-  not_invited: 'Non sei tra i professionisti invitati',
-  not_open: 'La richiesta non è più aperta',
-  proposal_not_found: 'Proposta non trovata',
-  not_confirmed: 'La richiesta non è nello stato giusto per il preventivo',
-  invalid_esito: 'Esito non valido',
-  no_pending_preventivo: 'Nessun preventivo in attesa',
-  not_in_progress: 'Il lavoro non è in corso',
-  invalid_importo: 'Importo non valido',
-  extra_not_found: 'Extra non trovato o già gestito',
-  not_completed: 'Il lavoro non è ancora completato',
-  garanzia_scaduta: 'Il periodo di garanzia è scaduto',
-  invalid_rating: 'Valutazione non valida (da 1 a 5 stelle)',
-  no_provider: 'Nessun professionista assegnato',
-  providers_only: 'Funzione riservata ai professionisti',
-  provider_profile_missing: 'Completa prima il tuo profilo professionista',
-  invalid_document: 'Documento non valido',
-  client_payment_method_missing: 'Aggiungi una carta in “Pagamenti” per confermare un professionista con P.IVA',
-  provider_not_onboarded: 'Il professionista non ha ancora attivato i pagamenti: scegli un’altra proposta o riprova più tardi',
-  invalid_binario: 'Modalità di pagamento non valida',
-  payment_not_held: 'Il pagamento non risulta bloccato in garanzia',
-  'lf_ceiling_exceeded:couple_eur': 'Superato il tetto annuo del Libretto Famiglia tra te e questo professionista',
-  'lf_ceiling_exceeded:family_eur': 'Superato il tetto annuo del tuo Libretto Famiglia',
-  'lf_ceiling_exceeded:worker_eur': 'Il professionista ha raggiunto il tetto annuo del Libretto Famiglia',
-  'lf_ceiling_exceeded:worker_hours': 'Il professionista ha raggiunto il tetto annuo di ore del Libretto Famiglia',
+  return stato ? ttFirst([`artigiani.stato.${stato}`], stato) : '—'
 }
 
 export function errorMessage(err: unknown): string {
@@ -197,11 +153,11 @@ export function errorMessage(err: unknown): string {
       // Tetti Libretto Famiglia (lf_pg.check_ceilings) e simili: dettaglio strutturato.
       const d = err.detail as { message?: string; code?: string }
       if (d.message) return d.message
-      if (d.code) return ERROR_LABEL[d.code] ?? d.code
+      if (d.code) return apiErrorText('artigiani', d.code)
     }
-    return ERROR_LABEL[err.message] ?? err.message
+    return apiErrorText('artigiani', err.message)
   }
-  return 'Errore di rete'
+  return tt('errors.network')
 }
 
 export function eur(v: number | null | undefined): string {

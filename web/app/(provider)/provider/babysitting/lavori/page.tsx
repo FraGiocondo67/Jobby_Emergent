@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
-import { ATTIVI, STATO_LABEL, errorMessage, eur } from '@/lib/babysitting'
+import { ATTIVI, errorMessage, eur, statoLabel } from '@/lib/babysitting'
 
 /** Riga di GET /provider/jobs (cruscotto cross-categoria, backend/routers/richieste.py). */
 interface Job {
@@ -63,7 +63,7 @@ function JobList({ title, jobs }: { title: string; jobs: Job[] }) {
             <p className="text-xs text-gray-500">{j.data_ora?.replace('T', ' ').slice(0, 16) || 'Data da definire'}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-medium text-jobby-accent">{STATO_LABEL[j.stato ?? ''] ?? j.stato}</p>
+            <p className="text-sm font-medium text-jobby-accent">{statoLabel({ stato: j.stato })}</p>
             {!!j.importo_totale && <p className="text-xs text-gray-500">{eur(Number(j.importo_totale))}</p>}
           </div>
         </Link>

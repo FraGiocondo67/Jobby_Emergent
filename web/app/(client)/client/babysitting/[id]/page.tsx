@@ -20,10 +20,13 @@ import BsSummary from '@/components/babysitting/BsSummary'
 import EmergencyButton from '@/components/babysitting/EmergencyButton'
 import PaymentMethodCard from '@/components/PaymentMethodCard'
 import Stars from '@/components/Stars'
+import { useT } from '@/lib/LanguageContext'
+import { apiErrorText } from '@/lib/i18n'
 
 export default function BabysittingClientDetail() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const t = useT()
   const [r, setR] = useState<BsRichiesta | null>(null)
   const [cfg, setCfg] = useState<BsConfigOptions | null>(null)
   const [children, setChildren] = useState<Child[]>([])
@@ -61,8 +64,8 @@ export default function BabysittingClientDetail() {
   const waitingProposals = APERTI.includes(stato)
   useEffect(() => {
     if (!waiting && !waitingProposals) return
-    const t = setInterval(load, waiting ? 10000 : 30000)
-    return () => clearInterval(t)
+    const timer = setInterval(load, waiting ? 10000 : 30000)
+    return () => clearInterval(timer)
   }, [waiting, waitingProposals, load])
 
   async function act(key: string, path: string, opts: { body?: unknown; confirm?: string; after?: () => void } = {}) {
@@ -81,7 +84,7 @@ export default function BabysittingClientDetail() {
   }
 
   if (loadError) return <p className="text-sm text-red-600">{loadError}</p>
-  if (!r) return <p className="text-gray-400">Caricamento…</p>
+  if (!r) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const isPiva = r.binario === 'piva'
   const needsCard = isPiva && !user?.default_payment_method_id
@@ -91,13 +94,13 @@ export default function BabysittingClientDetail() {
   const codeValid = /^\d{4}$/.test(code)
   const cancelPath = r.incontro ? `/babysitting/richieste/${id}/incontro/cancel-refund` : `/babysitting/richieste/${id}/cancel`
   const cancelConfirm = ATTIVI.includes(stato)
-    ? 'Annullare la richiesta? Il rimborso dipende da quanto manca all’inizio del servizio.'
-    : 'Annullare la richiesta?'
+    ? t('babysitting.client.cancelConfirmActive')
+    : t('babysitting.client.cancelConfirm')
 
   return (
     <div className="space-y-4">
       <Link href="/client/babysitting" className="text-sm text-gray-500 hover:underline">
-        ← Le tue richieste
+        {t('req.backToList')}
       </Link>
 
       <BsSummary r={r} cfg={cfg} />
@@ -107,11 +110,11 @@ export default function BabysittingClientDetail() {
       {error && (
         <p className="text-sm text-red-600">
           {error}
-          {error.includes('Pagamenti') && (
+          {error === apiErrorText('babysitting', 'client_payment_method_missing') && (
             <>
               {' '}
               <Link href="/client/pagamenti" className="underline">
-                Vai a Pagamenti
+                {t('req.goToPayments')}
               </Link>
             </>
           )}
@@ -121,41 +124,41 @@ export default function BabysittingClientDetail() {
       {/* 1. Proposte */}
       {APERTI.includes(stato) && !r.proposte?.length && (
         <div className="card text-sm text-gray-600">
-          Richiesta inviata alle babysitter in zona. Riceverai una notifica quando qualcuna è disponibile.
+          {t('babysitting.client.waiting')}
         </div>
       )}
       {APERTI.includes(stato) && !!r.proposte?.length && (
         <>
           {needsCard && <PaymentMethodCard compact />}
           <div className="card space-y-3">
-            <p className="font-semibold">Babysitter disponibili</p>
+            <p className="font-semibold">{t('babysitting.client.available')}</p>
             <p className="text-xs text-gray-500">
               {isPiva
-                ? 'Alla conferma l’importo viene bloccato sulla tua carta e pagato solo a fine servizio.'
-                : 'Alla conferma l’importo viene registrato sul tuo Libretto Famiglia.'}
+                ? t('babysitting.client.holdPiva')
+                : t('babysitting.client.holdLf')}
             </p>
             {r.proposte.map((p) => (
               <div key={p.provider_id} className="border rounded-lg p-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{p.provider_nome || 'Babysitter'}</p>
+                    <p className="font-medium">{p.provider_nome || t('babysitting.client.babysitter')}</p>
                     <p className="text-xs text-gray-500 flex flex-wrap gap-x-2">
                       {!!p.provider_rating && <span>★ {Number(p.provider_rating).toFixed(1)}</span>}
-                      {!!p.esperienza_anni && <span>{p.esperienza_anni} anni di esperienza</span>}
-                      {p.casellario_ok && <span className="text-green-700">✓ Controlli superati</span>}
+                      {!!p.esperienza_anni && <span>{t('babysitting.client.experience', { n: p.esperienza_anni })}</span>}
+                      {p.casellario_ok && <span className="text-green-700">{t('babysitting.client.checksOk')}</span>}
                     </p>
                     {!!p.certificazioni?.length && (
                       <p className="text-xs text-gray-600">{p.certificazioni.map((c) => labelOf(cfg?.certifications, c)).join(' · ')}</p>
                     )}
                     {!!p.lingue?.length && (
-                      <p className="text-xs text-gray-600">Lingue: {p.lingue.map((l) => labelOf(cfg?.languages, l)).join(', ')}</p>
+                      <p className="text-xs text-gray-600">{t('babysitting.client.languages', { v: p.lingue.map((l) => labelOf(cfg?.languages, l)).join(', ') })}</p>
                     )}
                   </div>
                   <p className="text-lg font-bold text-jobby-navy">{eur(p.price)}</p>
                 </div>
                 {p.presentazione && Object.values(p.presentazione).some(Boolean) && (
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-jobby-accent">Presentazione</summary>
+                    <summary className="cursor-pointer text-jobby-accent">{t('babysitting.client.intro')}</summary>
                     <div className="mt-2 space-y-2">
                       {Object.entries(p.presentazione)
                         .filter(([, v]) => v)
@@ -173,13 +176,13 @@ export default function BabysittingClientDetail() {
                   onClick={() =>
                     act(`confirm-${p.provider_id}`, `/babysitting/richieste/${id}/confirm`, {
                       body: { provider_id: p.provider_id },
-                      confirm: `Confermare ${p.provider_nome || 'questa babysitter'} per ${eur(p.price)}?`,
+                      confirm: t('babysitting.client.confirmChoice', { name: p.provider_nome || t('babysitting.client.thisBabysitter'), price: eur(p.price) }),
                     })
                   }
                   disabled={!!busy}
                   className="btn-primary text-sm"
                 >
-                  {busy === `confirm-${p.provider_id}` ? 'Conferma…' : 'Scegli e conferma'}
+                  {busy === `confirm-${p.provider_id}` ? t('req.confirming') : t('req.chooseConfirm')}
                 </button>
               </div>
             ))}
@@ -190,7 +193,7 @@ export default function BabysittingClientDetail() {
       {chosen && ATTIVI.includes(stato) && (
         <div className="card text-sm">
           <p>
-            <span className="text-gray-500">La tua babysitter:</span> <strong>{chosen.provider_nome || 'Babysitter'}</strong>
+            <span className="text-gray-500">{t('babysitting.client.yourBabysitter')}</span> <strong>{chosen.provider_nome || t('babysitting.client.babysitter')}</strong>
           </p>
         </div>
       )}
@@ -198,34 +201,34 @@ export default function BabysittingClientDetail() {
       {/* 2. Incontro conoscitivo (dopo la conferma, prima dell'inizio) */}
       {stato === 'confermata' && !r.inizio?.provider_at && (
         <div className="card space-y-3">
-          <p className="font-semibold">Incontro conoscitivo</p>
+          <p className="font-semibold">{t('babysitting.client.meeting')}</p>
           {r.incontro ? (
             <div className="text-sm space-y-2">
               <p>
-                {r.incontro.mode === 'video' ? '📹 Videochiamata' : '🤝 Di persona'}
+                {r.incontro.mode === 'video' ? t('babysitting.client.video') : t('babysitting.client.inPerson')}
                 {r.incontro.slot && ` · ${r.incontro.slot}`}
               </p>
               {r.incontro.link && (
                 <a href={r.incontro.link} target="_blank" rel="noopener noreferrer" className="btn-primary inline-block text-sm">
-                  Apri la videochiamata
+                  {t('babysitting.client.openVideo')}
                 </a>
               )}
-              <p className="text-xs text-gray-500">Se dopo l’incontro non ti senti sicuro/a, puoi annullare qui sotto.</p>
+              <p className="text-xs text-gray-500">{t('babysitting.client.meetingCancelHint')}</p>
             </div>
           ) : (
             <>
-              <p className="text-xs text-gray-500">Facoltativo: conosci la babysitter prima del primo servizio.</p>
+              <p className="text-xs text-gray-500">{t('babysitting.client.meetingOptional')}</p>
               <div className="flex gap-4 text-sm">
                 <label className="flex items-center gap-2">
-                  <input type="radio" checked={mode === 'video'} onChange={() => setMode('video')} /> Videochiamata
+                  <input type="radio" checked={mode === 'video'} onChange={() => setMode('video')} /> {t('babysitting.client.videoPlain')}
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="radio" checked={mode === 'persona'} onChange={() => setMode('persona')} /> Di persona
+                  <input type="radio" checked={mode === 'persona'} onChange={() => setMode('persona')} /> {t('babysitting.client.inPersonPlain')}
                 </label>
               </div>
               <input
                 className="input"
-                placeholder="Quando? (es. domani alle 18:00)"
+                placeholder={t('babysitting.client.meetingWhenPh')}
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
               />
@@ -234,7 +237,7 @@ export default function BabysittingClientDetail() {
                 disabled={!!busy || !slot.trim()}
                 className="btn-primary text-sm"
               >
-                {busy === 'incontro' ? 'Invio…' : 'Proponi l’incontro'}
+                {busy === 'incontro' ? t('req.sending') : t('babysitting.client.proposeMeeting')}
               </button>
             </>
           )}
@@ -244,21 +247,21 @@ export default function BabysittingClientDetail() {
       {/* 3. Codice di inizio */}
       {stato === 'confermata' && (
         <div className="card space-y-2">
-          <p className="font-semibold">Inizio del servizio</p>
+          <p className="font-semibold">{t('babysitting.client.start')}</p>
           {r.inizio?.provider_at ? (
             <>
-              <p className="text-sm text-gray-600">La babysitter è arrivata: inserisci il codice a 4 cifre che ti dice.</p>
+              <p className="text-sm text-gray-600">{t('babysitting.client.arrivedEnterCode')}</p>
               <CodeForm
                 code={code}
                 setCode={setCode}
                 valid={codeValid}
                 busy={busy === 'inizio'}
-                label="Conferma inizio"
+                label={t('babysitting.client.confirmStart')}
                 onSubmit={() => act('inizio', `/babysitting/richieste/${id}/inizio/confirm`, { body: { code }, after: () => setCode('') })}
               />
             </>
           ) : (
-            <p className="text-sm text-gray-600">Quando la babysitter arriva ti darà un codice da inserire qui.</p>
+            <p className="text-sm text-gray-600">{t('babysitting.client.startHint')}</p>
           )}
         </div>
       )}
@@ -266,29 +269,29 @@ export default function BabysittingClientDetail() {
       {/* 4. Codice di fine */}
       {stato === 'in_corso' && (
         <div className="card space-y-2">
-          <p className="font-semibold">Fine del servizio</p>
+          <p className="font-semibold">{t('babysitting.client.end')}</p>
           {r.fine?.provider_at ? (
             <>
               <p className="text-sm text-gray-600">
-                Inserisci il codice di fine che ti dice la babysitter. Confermando, il pagamento viene liberato.
+                {t('babysitting.client.enterEndCode')}
               </p>
               <CodeForm
                 code={code}
                 setCode={setCode}
                 valid={codeValid}
                 busy={busy === 'fine'}
-                label="Conferma fine"
+                label={t('babysitting.client.confirmEnd')}
                 onSubmit={() =>
                   act('fine', `/babysitting/richieste/${id}/fine/confirm`, {
                     body: { code },
-                    confirm: 'Confermi la fine del servizio? Il pagamento verrà liberato alla babysitter.',
+                    confirm: t('babysitting.client.confirmEndQ'),
                     after: () => setCode(''),
                   })
                 }
               />
             </>
           ) : (
-            <p className="text-sm text-gray-600">Servizio in corso. A fine servizio la babysitter ti darà un codice di fine.</p>
+            <p className="text-sm text-gray-600">{t('babysitting.client.endHint')}</p>
           )}
         </div>
       )}
@@ -296,30 +299,30 @@ export default function BabysittingClientDetail() {
       {/* 5. Aggiunta bambino */}
       {ATTIVI.includes(stato) && (
         <div className="card space-y-2">
-          <p className="font-semibold">Aggiungi un bambino</p>
+          <p className="font-semibold">{t('babysitting.client.addChild')}</p>
           {r.add_child_request?.stato === 'richiesto' ? (
-            <p className="text-sm text-gray-600">Richiesta inviata: in attesa della risposta della babysitter.</p>
+            <p className="text-sm text-gray-600">{t('babysitting.client.addPending')}</p>
           ) : (
             <>
               {r.add_child_request?.stato === 'accettato' && (
                 <p className="text-sm text-green-700">
-                  Bambino aggiunto{r.supplemento_applicato ? ` (+${eur(r.supplemento_applicato)})` : ''}.
+                  {t('babysitting.client.childAdded', { extra: r.supplemento_applicato ? ` (+${eur(r.supplemento_applicato)})` : '' })}
                 </p>
               )}
               {r.add_child_request?.stato === 'rifiutato' && (
-                <p className="text-sm text-gray-600">La babysitter non ha potuto accogliere il bambino aggiuntivo.</p>
+                <p className="text-sm text-gray-600">{t('babysitting.client.addRejected')}</p>
               )}
               {addable.length === 0 ? (
                 <p className="text-xs text-gray-500">
-                  Nessun’altra scheda disponibile.{' '}
+                  {t('babysitting.client.noOtherCards')}{' '}
                   <Link href="/client/babysitting/bambini" className="text-jobby-accent underline">
-                    Crea una scheda
+                    {t('babysitting.client.createCard')}
                   </Link>
                 </p>
               ) : (
                 <div className="flex gap-2">
                   <select className="input" value={addCard} onChange={(e) => setAddCard(e.target.value)}>
-                    <option value="">Scegli…</option>
+                    <option value="">{t('babysitting.client.choose')}</option>
                     {addable.map((c) => (
                       <option key={c.card_id} value={c.card_id}>
                         {c.nome} · {etaLabel(c.eta_mesi)}
@@ -333,11 +336,11 @@ export default function BabysittingClientDetail() {
                     disabled={!addCard || !!busy}
                     className="btn-primary text-sm whitespace-nowrap"
                   >
-                    {busy === 'add' ? '…' : 'Chiedi'}
+                    {busy === 'add' ? '…' : t('babysitting.client.ask')}
                   </button>
                 </div>
               )}
-              <p className="text-xs text-gray-500">Se la babysitter accetta, il supplemento per bambino viene addebitato subito.</p>
+              <p className="text-xs text-gray-500">{t('babysitting.client.addSurcharge')}</p>
             </>
           )}
         </div>
@@ -346,21 +349,21 @@ export default function BabysittingClientDetail() {
       {/* 6. Recensione */}
       {stato === 'completata' && (
         <div className="card space-y-3">
-          <p className="font-semibold">Com’è andata?</p>
+          <p className="font-semibold">{t('babysitting.client.howWasIt')}</p>
           <Stars value={rating} onChange={setRating} />
-          <textarea className="input" rows={3} placeholder="Commento (facoltativo)" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <textarea className="input" rows={3} placeholder={t('req.commentOptional')} value={comment} onChange={(e) => setComment(e.target.value)} />
           <button
             onClick={() => act('review', `/babysitting/richieste/${id}/review`, { body: { rating, comment } })}
             disabled={!!busy}
             className="btn-primary text-sm"
           >
-            {busy === 'review' ? 'Invio…' : 'Invia recensione'}
+            {busy === 'review' ? t('req.sending') : t('req.sendReview')}
           </button>
         </div>
       )}
       {r.recensione && (
         <div className="card space-y-1">
-          <p className="font-semibold">La tua recensione</p>
+          <p className="font-semibold">{t('req.yourReview')}</p>
           <Stars value={r.recensione.rating} size="text-lg" />
           {r.recensione.comment && <p className="text-sm text-gray-700">{r.recensione.comment}</p>}
         </div>
@@ -373,7 +376,7 @@ export default function BabysittingClientDetail() {
           disabled={!!busy}
           className="text-sm text-gray-500 hover:text-red-600"
         >
-          {busy === 'cancel' ? 'Annullamento…' : ATTIVI.includes(stato) ? 'Annulla con rimborso' : 'Annulla la richiesta'}
+          {busy === 'cancel' ? t('req.cancelling') : ATTIVI.includes(stato) ? t('babysitting.client.cancelRefund') : t('babysitting.client.cancelRequest')}
         </button>
       )}
     </div>

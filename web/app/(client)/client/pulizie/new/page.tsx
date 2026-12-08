@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api, ApiError } from '@/lib/api'
 import AddressField, { AddressValue, EMPTY_ADDRESS, addressCoords } from '@/components/AddressField'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 interface Option {
   id: string
@@ -27,6 +29,7 @@ interface PulizieConfig {
 
 export default function NuovaRichiestaPulizie() {
   const router = useRouter()
+  const t = useT()
   const [config, setConfig] = useState<PulizieConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -53,7 +56,7 @@ export default function NuovaRichiestaPulizie() {
         setConfig(c)
         setDurataOre(c.ore_table?.[mqBand]?.[tipoPulizia] ?? 3)
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Errore di rete'))
+      .catch((err) => setError(err instanceof ApiError ? err.message : t('errors.network')))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -79,7 +82,7 @@ export default function NuovaRichiestaPulizie() {
       lng: coords.lng,
       ricorrenza,
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<{ ranges: Record<string, { min: number | null; max: number | null }> }>('/pulizie/estimate', {
         method: 'POST',
         body: cfgBody,
@@ -87,14 +90,14 @@ export default function NuovaRichiestaPulizie() {
         .then((res) => setEstimate(res.ranges[binario] ?? null))
         .catch(() => setEstimate(null))
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, binario, homeType, mqBand, tipoPulizia, extra, durataOre, ricorrenza, coords?.lat, coords?.lng])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!coords) {
-      setError('Verifica l\'indirizzo prima di pubblicare la richiesta')
+      setError(t('req.verifyAddressBeforePublish'))
       return
     }
     setSubmitting(true)
@@ -129,47 +132,47 @@ export default function NuovaRichiestaPulizie() {
       })
       router.push(`/client/pulizie/${created.richiesta_id}`)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Errore di rete')
+      setError(err instanceof ApiError ? err.message : t('errors.network'))
       setSubmitting(false)
     }
   }
 
   if (error && !config) return <p className="text-sm text-red-600">{error}</p>
-  if (!config) return <p className="text-gray-400">Caricamento…</p>
+  if (!config) return <p className="text-gray-400">{t('common.loading')}</p>
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pb-10">
-      <h1 className="text-xl font-bold text-jobby-navy">Nuova richiesta Pulizie</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('pulizie.client.newTitle')}</h1>
 
       <div className="card space-y-3">
-        <label className="block text-sm font-medium">Tipo di abitazione</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.homeType')}</label>
         <select className="input" value={homeType} onChange={(e) => setHomeType(e.target.value)}>
           {config.home_types.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.it}
+              {loc(o)}
             </option>
           ))}
         </select>
 
-        <label className="block text-sm font-medium">Metratura</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.size')}</label>
         <select className="input" value={mqBand} onChange={(e) => setMqBand(e.target.value)}>
           {config.mq_bands.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.it}
+              {loc(o)}
             </option>
           ))}
         </select>
 
-        <label className="block text-sm font-medium">Tipo di pulizia</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.cleaningType')}</label>
         <select className="input" value={tipoPulizia} onChange={(e) => setTipoPulizia(e.target.value)}>
           {config.tipi_pulizia.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.it}
+              {loc(o)}
             </option>
           ))}
         </select>
 
-        <label className="block text-sm font-medium">Extra</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.extra')}</label>
         <div className="flex flex-wrap gap-2">
           {config.extra_items.map((it) => (
             <label key={it.id} className="flex items-center gap-1.5 text-sm border rounded-lg px-2.5 py-1.5">
@@ -180,37 +183,37 @@ export default function NuovaRichiestaPulizie() {
                   setExtra((prev) => (e.target.checked ? [...prev, it.id] : prev.filter((x) => x !== it.id)))
                 }
               />
-              {it.it} (+€{it.price})
+              {loc(it)} (+€{it.price})
             </label>
           ))}
         </div>
       </div>
 
       <div className="card space-y-3">
-        <label className="block text-sm font-medium">Modalità</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.mode')}</label>
         {config.binari.map((b) => (
           <label key={b.id} className="flex items-start gap-2 text-sm">
             <input type="radio" name="binario" checked={binario === b.id} onChange={() => setBinario(b.id)} className="mt-1" />
             <span>
-              <strong>{b.it}</strong> — <span className="text-gray-500">{b.desc_it}</span>
+              <strong>{loc(b)}</strong> — <span className="text-gray-500">{loc({ it: b.desc_it, en: (b as { desc_en?: string }).desc_en })}</span>
             </span>
           </label>
         ))}
 
-        <label className="block text-sm font-medium">Ricorrenza</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.recurrence')}</label>
         <select className="input" value={ricorrenza} onChange={(e) => setRicorrenza(e.target.value)}>
           {config.ricorrenze.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.it}
+              {loc(o)}
             </option>
           ))}
         </select>
 
-        <label className="block text-sm font-medium">Flessibilità orario</label>
+        <label className="block text-sm font-medium">{t('pulizie.client.flexibility')}</label>
         <select className="input" value={flessibilita} onChange={(e) => setFlessibilita(e.target.value)}>
           {config.flessibilita.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.it}
+              {loc(o)}
             </option>
           ))}
         </select>
@@ -219,18 +222,18 @@ export default function NuovaRichiestaPulizie() {
       <div className="card space-y-3">
         <AddressField value={address} onChange={setAddress} />
 
-        <label className="block text-sm font-medium">Data e ora</label>
+        <label className="block text-sm font-medium">{t('req.dateTime')}</label>
         <input className="input" type="datetime-local" value={dataOra} onChange={(e) => setDataOra(e.target.value)} required />
 
-        <label className="block text-sm font-medium">Note per il professionista</label>
+        <label className="block text-sm font-medium">{t('req.notesForPro')}</label>
         <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
       </div>
 
       <div className="card flex items-center justify-between">
-        <span className="text-sm text-gray-500">Stima prezzo</span>
+        <span className="text-sm text-gray-500">{t('req.estimate')}</span>
         <span className="text-lg font-bold text-jobby-navy">
           {!coords
-            ? <span className="text-sm font-normal text-gray-400">verifica l&apos;indirizzo</span>
+            ? <span className="text-sm font-normal text-gray-400">{t('req.verifyAddressFirst')}</span>
             : estimate?.min != null
               ? `€${estimate.min.toFixed(2)} – €${estimate.max?.toFixed(2)}`
               : '—'}
@@ -240,7 +243,7 @@ export default function NuovaRichiestaPulizie() {
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <button type="submit" disabled={submitting || !coords} className="btn-primary w-full">
-        {submitting ? 'Invio…' : 'Pubblica richiesta'}
+        {submitting ? t('req.sending') : t('req.publish')}
       </button>
     </form>
   )

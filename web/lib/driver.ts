@@ -13,6 +13,7 @@
  *   bloccato (NCC confermata).
  */
 import { ApiError } from './api'
+import { apiErrorText, localeTag, tt, ttFirst } from './i18n'
 
 export type Tipo = 'ncc' | 'taxi'
 
@@ -123,45 +124,21 @@ export interface DriverRichiesta {
 
 export const STATI_APERTI = ['pubblicata', 'in_matching', 'con_proposte']
 
-const STATO_LABEL: Record<string, string> = {
-  pubblicata: 'Pubblicata',
-  in_matching: 'In attesa di proposte',
-  con_proposte: 'Proposte ricevute',
-  confermata: 'Confermata',
-  in_corso: 'In corso',
-  in_pagamento: 'Da pagare',
-  completata: 'Completata',
-  recensita: 'Recensita',
-  annullata: 'Annullata',
-}
-
 export function statoLabel(stato?: string): string {
-  return STATO_LABEL[stato ?? ''] ?? stato ?? '—'
+  return stato ? ttFirst([`driver.stato.${stato}`], stato) : '—'
 }
 
+/** Getter: l'etichetta segue la lingua corrente anche fuori da React. */
 export const EXTRA_LABEL: Record<string, string> = {
-  attesa: 'Attesa',
-  fermata: 'Fermata aggiuntiva',
-  cambio: 'Cambio percorso',
-}
-
-const ERROR_LABEL: Record<string, string> = {
-  not_found: 'Richiesta non trovata',
-  forbidden: 'Non hai accesso a questa richiesta',
-  invalid_tipo: 'Tipo di corsa non valido',
-  minor_consent_required: 'Per un minorenne non accompagnato serve il consenso esplicito del genitore',
-  already_closed: 'La corsa è già chiusa',
-  not_open: 'La richiesta non è più aperta',
-  proposal_not_found: 'Proposta non più disponibile',
-  extra_not_found: 'Questo extra non è più in attesa',
-  not_taxi: 'Il pagamento finale serve solo per le corse TAXI',
-  not_ready: 'La corsa non è ancora pronta per il pagamento',
-  invalid_meter: 'Importo del tassametro non valido',
-  not_completed: 'Puoi recensire solo una corsa completata',
-  invalid_rating: 'Valutazione non valida',
-  no_provider: 'Nessun driver assegnato',
-  client_payment_method_missing: 'Aggiungi una carta in Pagamenti per confermare o pagare la corsa',
-  provider_not_onboarded: 'Il driver non ha ancora attivato i pagamenti: scegli un’altra proposta o riprova più tardi',
+  get attesa() {
+    return tt('driver.extra.attesa')
+  },
+  get fermata() {
+    return tt('driver.extra.fermata')
+  },
+  get cambio() {
+    return tt('driver.extra.cambio')
+  },
 }
 
 export function errorMessage(err: unknown): string {
@@ -169,11 +146,11 @@ export function errorMessage(err: unknown): string {
     if (typeof err.detail === 'object' && err.detail) {
       const d = err.detail as { message?: string; code?: string }
       if (d.message) return d.message
-      if (d.code) return ERROR_LABEL[d.code] ?? d.code
+      if (d.code) return apiErrorText('driver', d.code)
     }
-    return ERROR_LABEL[err.message] ?? err.message
+    return apiErrorText('driver', err.message)
   }
-  return 'Errore di rete'
+  return tt('errors.network')
 }
 
 export function eur(v: number | null | undefined): string {
@@ -184,7 +161,7 @@ export function quando(iso?: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (isNaN(d.getTime())) return iso
-  return d.toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(localeTag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 /** Valore di <input type="datetime-local"> → ISO con l'offset locale
@@ -215,10 +192,10 @@ export function cancellationPreview(
   const fullChargeMin = cfg?.full_charge_under_min ?? 30
   const pickup = new Date(pickupAt).getTime()
   const deltaMin = isNaN(pickup) ? Infinity : (pickup - Date.now()) / 60000
-  if (deltaMin >= fullH * 60) return { band: `oltre ${fullH} ore prima`, refundPct: 100, charge: 0, refund: prezzo }
+  if (deltaMin >= fullH * 60) return { band: tt('driver.band.over', { h: fullH }), refundPct: 100, charge: 0, refund: prezzo }
   if (deltaMin >= fullChargeMin) {
     const charge = Math.round(prezzo * 50) / 100
-    return { band: `meno di ${fullH} ore prima`, refundPct: 50, charge, refund: Math.round((prezzo - charge) * 100) / 100 }
+    return { band: tt('driver.band.underH', { h: fullH }), refundPct: 50, charge, refund: Math.round((prezzo - charge) * 100) / 100 }
   }
-  return { band: `meno di ${fullChargeMin} minuti prima`, refundPct: 0, charge: prezzo, refund: 0 }
+  return { band: tt('driver.band.underMin', { m: fullChargeMin }), refundPct: 0, charge: prezzo, refund: 0 }
 }

@@ -16,14 +16,17 @@ import {
   eur,
   localInputToIso,
 } from '@/lib/driver'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 function nowLocalInput(offsetMin = 0): string {
   const d = new Date(Date.now() + offsetMin * 60000)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-function fromShortcut(s: { it: string; lat: number; lng: number }): AddressValue {
-  return { text: s.it, geo: { lat: s.lat, lng: s.lng, label: s.it, forAddress: s.it, source: 'address' } }
+function fromShortcut(s: { it: string; en?: string; lat: number; lng: number }): AddressValue {
+  const label = loc(s)
+  return { text: label, geo: { lat: s.lat, lng: s.lng, label, forAddress: label, source: 'address' } }
 }
 
 function Shortcuts({ config, onPick }: { config: DriverConfig | null; onPick: (v: AddressValue) => void }) {
@@ -37,7 +40,7 @@ function Shortcuts({ config, onPick }: { config: DriverConfig | null; onPick: (v
           onClick={() => onPick(fromShortcut(s))}
           className="rounded-full border border-gray-200 px-3 py-1 text-xs hover:border-jobby-accent"
         >
-          {s.icon} {s.it}
+          {s.icon} {loc(s)}
         </button>
       ))}
     </div>
@@ -46,6 +49,7 @@ function Shortcuts({ config, onPick }: { config: DriverConfig | null; onPick: (v
 
 export default function DriverNewPage() {
   const router = useRouter()
+  const t = useT()
   const { user } = useAuth()
   const [config, setConfig] = useState<DriverConfig | null>(null)
   const [tipo, setTipo] = useState<Tipo>('ncc')
@@ -91,7 +95,7 @@ export default function DriverNewPage() {
     setEstimate(null)
     if (!from || !to) return
     let alive = true
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setEstimating(true)
       try {
         const est = await api<Estimate>('/driver/estimate', {
@@ -116,7 +120,7 @@ export default function DriverNewPage() {
     }, 400)
     return () => {
       alive = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from?.lat, from?.lng, to?.lat, to?.lng, tipo, classe, pickupIso, ritornoOn, ritornoAt])
@@ -128,17 +132,17 @@ export default function DriverNewPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!from) return setError('Verifica l’indirizzo di partenza (pulsante "Verifica indirizzo" o una scorciatoia).')
-    if (!to) return setError('Verifica l’indirizzo di destinazione.')
-    if (!pickup) return setError('Indica data e ora di partenza.')
-    if (new Date(pickup).getTime() < Date.now() - 60000) return setError('La partenza non può essere nel passato.')
+    if (!from) return setError(t('driver.client.errFrom'))
+    if (!to) return setError(t('driver.client.errTo'))
+    if (!pickup) return setError(t('driver.client.errPickup'))
+    if (new Date(pickup).getTime() < Date.now() - 60000) return setError(t('driver.client.errPast'))
     if (altroPasseggero && (!passeggeroNome.trim() || !passeggeroTel.trim()))
-      return setError('Indica nome e telefono del passeggero.')
-    if (minore && !minoreConsenso) return setError('Per un minorenne non accompagnato serve il consenso del genitore.')
+      return setError(t('driver.client.errPassenger'))
+    if (minore && !minoreConsenso) return setError(t('driver.client.errMinor'))
     if (ritornoOn) {
-      if (!ritornoAt) return setError('Indica l’orario del ritorno.')
+      if (!ritornoAt) return setError(t('driver.client.errReturnAt'))
       if (new Date(ritornoAt).getTime() <= new Date(pickup).getTime())
-        return setError('Il ritorno deve essere dopo la partenza.')
+        return setError(t('driver.client.errReturnAfter'))
     }
 
     setBusy(true)
@@ -175,17 +179,17 @@ export default function DriverNewPage() {
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Link href="/client/driver" className="text-sm text-gray-500 hover:underline">
-        ← Le tue corse
+        {t('driver.client.backToList')}
       </Link>
-      <h1 className="text-xl font-bold text-jobby-navy">Nuova corsa</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('driver.client.newTitle')}</h1>
 
       <div className="card space-y-3">
-        <p className="font-semibold">Tipo di servizio</p>
+        <p className="font-semibold">{t('driver.client.serviceType')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              { id: 'ncc', t: 'NCC — Noleggio con conducente', d: 'Prezzo fisso proposto dal driver, bloccato alla conferma.' },
-              { id: 'taxi', t: 'TAXI', d: 'Ti mostriamo una stima: l’importo finale lo decide il tassametro a fine corsa.' },
+              { id: 'ncc', t: t('driver.client.nccTitle'), d: t('driver.client.nccDesc') },
+              { id: 'taxi', t: 'TAXI', d: t('driver.client.taxiDesc') },
             ] as const
           ).map((o) => (
             <label
@@ -201,40 +205,40 @@ export default function DriverNewPage() {
       </div>
 
       <div className="card space-y-3">
-        <AddressField value={partenza} onChange={setPartenza} label="Partenza" />
+        <AddressField value={partenza} onChange={setPartenza} label={t('driver.client.from')} />
         <Shortcuts config={config} onPick={setPartenza} />
       </div>
       <div className="card space-y-3">
-        <AddressField value={destinazione} onChange={setDestinazione} label="Destinazione" />
+        <AddressField value={destinazione} onChange={setDestinazione} label={t('driver.client.to')} />
         <Shortcuts config={config} onPick={setDestinazione} />
       </div>
 
       <div className="card space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium">Data e ora di partenza</label>
+            <label className="block text-sm font-medium">{t('driver.client.pickupAt')}</label>
             <input className="input" type="datetime-local" value={pickup} min={nowLocalInput()} onChange={(e) => setPickup(e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium">Numero volo (facoltativo)</label>
-            <input className="input" value={flight} onChange={(e) => setFlight(e.target.value)} placeholder="es. FR1234" />
+            <label className="block text-sm font-medium">{t('driver.client.flight')}</label>
+            <input className="input" value={flight} onChange={(e) => setFlight(e.target.value)} placeholder={t('driver.client.flightPh')} />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={ritornoOn} onChange={(e) => setRitornoOn(e.target.checked)} />
-          Anche il ritorno (stesso percorso al contrario)
+          {t('driver.client.returnToo')}
         </label>
         {ritornoOn && (
           <div className="sm:w-1/2">
-            <label className="block text-sm font-medium">Ora di partenza del ritorno</label>
+            <label className="block text-sm font-medium">{t('driver.client.returnAt')}</label>
             <input className="input" type="datetime-local" value={ritornoAt} min={pickup} onChange={(e) => setRitornoAt(e.target.value)} />
-            {tipo === 'ncc' && <p className="mt-1 text-xs text-gray-500">L’eventuale sconto andata/ritorno dipende dal listino del driver.</p>}
+            {tipo === 'ncc' && <p className="mt-1 text-xs text-gray-500">{t('driver.client.returnDiscount')}</p>}
           </div>
         )}
       </div>
 
       <div className="card space-y-3">
-        <p className="font-semibold">Veicolo e passeggeri</p>
+        <p className="font-semibold">{t('driver.client.vehicle')}</p>
         <div className="grid gap-2 sm:grid-cols-3">
           {config?.vehicle_classes.map((c) => (
             <label
@@ -243,15 +247,15 @@ export default function DriverNewPage() {
             >
               <input type="radio" className="sr-only" checked={classe === c.id} onChange={() => setClasse(c.id)} />
               <span className="block font-medium">
-                {c.icon} {c.it}
+                {c.icon} {loc(c)}
               </span>
-              <span className="block text-xs text-gray-500">fino a {c.seats} posti</span>
+              <span className="block text-xs text-gray-500">{t('driver.client.upToSeats', { n: c.seats })}</span>
             </label>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3 sm:w-2/3">
           <div>
-            <label className="block text-sm font-medium">Passeggeri</label>
+            <label className="block text-sm font-medium">{t('driver.client.passengers')}</label>
             <input
               className="input"
               type="number"
@@ -262,7 +266,7 @@ export default function DriverNewPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Bagagli</label>
+            <label className="block text-sm font-medium">{t('driver.client.luggage')}</label>
             <input
               className="input"
               type="number"
@@ -275,11 +279,11 @@ export default function DriverNewPage() {
         </div>
         {!!config?.special_needs.length && (
           <div className="space-y-1">
-            <p className="text-sm font-medium">Esigenze particolari</p>
+            <p className="text-sm font-medium">{t('driver.client.special')}</p>
             {config.special_needs.map((s) => (
               <label key={s.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={special.includes(s.id)} onChange={() => toggleSpecial(s.id)} />
-                {s.it}
+                {loc(s)}
               </label>
             ))}
           </div>
@@ -289,16 +293,16 @@ export default function DriverNewPage() {
       <div className="card space-y-3">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={altroPasseggero} onChange={(e) => setAltroPasseggero(e.target.checked)} />
-          Viaggia un’altra persona (non chi paga)
+          {t('driver.client.otherPassenger')}
         </label>
         {altroPasseggero && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium">Nome del passeggero</label>
+              <label className="block text-sm font-medium">{t('driver.client.passengerName')}</label>
               <input className="input" value={passeggeroNome} onChange={(e) => setPasseggeroNome(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium">Telefono del passeggero</label>
+              <label className="block text-sm font-medium">{t('driver.client.passengerPhone')}</label>
               <input className="input" type="tel" value={passeggeroTel} onChange={(e) => setPasseggeroTel(e.target.value)} />
             </div>
           </div>
@@ -312,41 +316,41 @@ export default function DriverNewPage() {
               if (!e.target.checked) setMinoreConsenso(false)
             }}
           />
-          Viaggia un minorenne non accompagnato
+          {t('driver.client.minor')}
         </label>
         {minore && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm space-y-2">
             <p>
-              Il servizio è ammesso solo dai {config?.min_age ?? 16} anni in su. Il driver riceverà i dati del passeggero.
+              {t('driver.client.minorInfo', { age: config?.min_age ?? 16 })}
             </p>
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-1" checked={minoreConsenso} onChange={(e) => setMinoreConsenso(e.target.checked)} />
-              <span>Sono il genitore o chi ne fa le veci e acconsento al trasporto del minore non accompagnato.</span>
+              <span>{t('driver.client.minorConsent')}</span>
             </label>
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium">Note per il driver</label>
+          <label className="block text-sm font-medium">{t('driver.client.notesDriver')}</label>
           <textarea className="input min-h-[72px]" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </div>
       </div>
 
       <div className="card space-y-1">
-        <p className="font-semibold">Stima</p>
+        <p className="font-semibold">{t('driver.client.estimate')}</p>
         {!from || !to ? (
-          <p className="text-sm text-gray-500">Verifica partenza e destinazione per vedere la stima.</p>
+          <p className="text-sm text-gray-500">{t('driver.client.verifyBoth')}</p>
         ) : estimating && !estimate ? (
-          <p className="text-sm text-gray-400">Calcolo…</p>
+          <p className="text-sm text-gray-400">{t('driver.client.calculating')}</p>
         ) : estimate ? (
           <>
             <p className="text-sm text-gray-600">
-              Circa {estimate.route.distance_km} km · {estimate.route.duration_min} min
-              {estimate.ritorno_route ? ' (solo andata)' : ''}
+              {t('driver.client.about', { km: estimate.route.distance_km, min: estimate.route.duration_min })}
+              {estimate.ritorno_route ? t('driver.client.oneWay') : ''}
             </p>
             {estimate.tipo === 'taxi' ? (
               <>
-                <p className="text-lg font-bold text-jobby-navy">Stima {eur(estimate.estimate)}</p>
-                <p className="text-xs text-gray-500">Stima, non prezzo: l’importo finale lo decide il tassametro a fine corsa.</p>
+                <p className="text-lg font-bold text-jobby-navy">{t('driver.client.estimateValue', { price: eur(estimate.estimate) })}</p>
+                <p className="text-xs text-gray-500">{t('driver.client.estimateNotPrice')}</p>
               </>
             ) : estimate.min != null ? (
               <p className="text-lg font-bold text-jobby-navy">
@@ -355,12 +359,12 @@ export default function DriverNewPage() {
             ) : null}
             <p className="text-xs text-gray-500">
               {estimate.providers > 0
-                ? `${estimate.providers} driver disponibili in zona per questa classe.`
-                : 'Nessun driver disponibile in zona per questa classe in questo momento: puoi pubblicare comunque, JOBBY può assegnarne uno.'}
+                ? t('driver.client.driversAvailable', { n: estimate.providers })
+                : t('driver.client.noDrivers')}
             </p>
           </>
         ) : (
-          <p className="text-sm text-gray-500">Stima non disponibile.</p>
+          <p className="text-sm text-gray-500">{t('driver.client.noEstimate')}</p>
         )}
       </div>
 
@@ -368,7 +372,7 @@ export default function DriverNewPage() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={busy || !config} className="btn-primary w-full">
-        {busy ? 'Pubblicazione…' : 'Richiedi la corsa'}
+        {busy ? t('driver.client.publishing') : t('driver.client.requestRide')}
       </button>
     </form>
   )

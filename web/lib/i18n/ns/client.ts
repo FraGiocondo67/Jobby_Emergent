@@ -1,0 +1,47 @@
+import { defineNs } from '../tree'
+
+/** Area Cliente: home, pagamenti; Diventa fornitore. */
+export default defineNs({
+  home: {
+    title: ['Cosa ti serve?', 'What do you need?', 'Was brauchst du?', 'De quoi avez-vous besoin ?', 'Что вам нужно?'],
+    pulizie: ['Pulizie', 'Cleaning', 'Reinigung', 'Ménage', 'Уборка'],
+    pulizieDesc: ['Le tue richieste', 'Your requests', 'Deine Anfragen', 'Vos demandes', 'Ваши заявки'],
+    artigiani: ['Artigiani', 'Tradespeople', 'Handwerker', 'Artisans', 'Мастера'],
+    artigianiDesc: ['Idraulico, elettricista, tuttofare…', 'Plumber, electrician, handyman…', 'Installateur, Elektriker, Hausmeister…', 'Plombier, électricien, homme à tout faire…', 'Сантехник, электрик, мастер на все руки…'],
+    babysitting: ['Babysitting', 'Babysitting', 'Babysitting', 'Baby-sitting', 'Няня'],
+    babysittingDesc: ['Babysitter e aiuto compiti', 'Babysitters and homework help', 'Babysitter und Hausaufgabenhilfe', 'Baby-sitters et aide aux devoirs', 'Няни и помощь с уроками'],
+    driver: ['Driver', 'Driver', 'Fahrdienst', 'Chauffeur', 'Водитель'],
+    driverDesc: ['NCC e taxi', 'Private hire and taxi', 'Mietwagen und Taxi', 'VTC et taxi', 'Трансфер и такси'],
+    payments: ['💳 Pagamenti', '💳 Payments', '💳 Zahlungen', '💳 Paiements', '💳 Оплата'],
+    paymentsDesc: ['Carta per i lavori con professionisti con P.IVA', 'Card for jobs with VAT-registered professionals', 'Karte für Aufträge mit gewerblichen Anbietern', 'Carte pour les travaux avec des professionnels immatriculés', 'Карта для работ специалистов с регистрацией ИП'],
+    becomeProvider: ['🧰 Diventa fornitore', '🧰 Become a provider', '🧰 Anbieter werden', '🧰 Devenir prestataire', '🧰 Стать исполнителем'],
+    becomeProviderDesc: ['Offri anche tu i tuoi servizi, senza perdere l’area Cliente', 'Offer your services too, without losing the Client area', 'Biete auch deine Dienste an, ohne den Kundenbereich zu verlieren', 'Proposez aussi vos services, sans perdre l’espace Client', 'Предлагайте свои услуги, не теряя раздел клиента'],
+  },
+  payments: {
+    title: ['Pagamenti', 'Payments', 'Zahlungen', 'Paiements', 'Оплата'],
+    success: ['Carta salvata correttamente.', 'Card saved successfully.', 'Karte erfolgreich gespeichert.', 'Carte enregistrée avec succès.', 'Карта сохранена.'],
+    failed: ['Stripe non ha confermato il salvataggio della carta. Riprova.', 'Stripe did not confirm the card. Please try again.', 'Stripe hat die Karte nicht bestätigt. Bitte erneut versuchen.', 'Stripe n’a pas confirmé la carte. Réessayez.', 'Stripe не подтвердил карту. Попробуйте ещё раз.'],
+    cancel: ['Operazione annullata: nessuna carta è stata salvata.', 'Cancelled: no card was saved.', 'Abgebrochen: Es wurde keine Karte gespeichert.', 'Opération annulée : aucune carte enregistrée.', 'Операция отменена: карта не сохранена.'],
+    lfNote: ['Con un professionista che lavora come persona (Libretto Famiglia) non serve la carta: il pagamento avviene tramite il Libretto Famiglia INPS.', 'With a professional working as a private individual (Libretto Famiglia) no card is needed: payment goes through the INPS Libretto Famiglia.', 'Bei Privatpersonen (Libretto Famiglia) ist keine Karte nötig: Die Zahlung läuft über das INPS-Libretto Famiglia.', 'Avec un professionnel travaillant comme particulier (Libretto Famiglia), aucune carte n’est nécessaire : le paiement passe par le Libretto Famiglia de l’INPS.', 'Если специалист работает как частное лицо (Libretto Famiglia), карта не нужна: оплата идёт через Libretto Famiglia INPS.'],
+  },
+  becomeProvider: {
+    cancel: ['Annulla', 'Cancel', 'Abbrechen', 'Annuler', 'Отмена'],
+    titleNew: ['Diventa fornitore', 'Become a provider', 'Anbieter werden', 'Devenir prestataire', 'Стать исполнителем'],
+    titleComplete: ['Completa il tuo profilo fornitore', 'Complete your provider profile', 'Vervollständige dein Anbieterprofil', 'Complétez votre profil prestataire', 'Заполните профиль исполнителя'],
+    titleEdit: ['Il tuo profilo fornitore', 'Your provider profile', 'Dein Anbieterprofil', 'Votre profil prestataire', 'Ваш профиль исполнителя'],
+    introEdit: ['Scegli i servizi che offri e la zona in cui lavori.', 'Choose the services you offer and the area you work in.', 'Wähle deine Dienste und dein Einsatzgebiet.', 'Choisissez vos services et votre zone de travail.', 'Выберите услуги и район работы.'],
+    introNew: ['Offri i tuoi servizi su JOBBY. Il tuo profilo cliente resta com’è: potrai passare da un’area all’altra dall’intestazione.', 'Offer your services on JOBBY. Your client profile stays as it is: switch between areas from the header.', 'Biete deine Dienste auf JOBBY an. Dein Kundenprofil bleibt bestehen: Du wechselst die Bereiche oben in der Kopfzeile.', 'Proposez vos services sur JOBBY. Votre profil client reste inchangé : passez d’un espace à l’autre depuis l’en-tête.', 'Предлагайте свои услуги на JOBBY. Профиль клиента сохранится: переключайтесь между разделами в шапке.'],
+    yourData: ['I tuoi dati', 'Your details', 'Deine Daten', 'Vos informations', 'Ваши данные'],
+    name: ['Nome e cognome', 'Full name', 'Vor- und Nachname', 'Nom et prénom', 'Имя и фамилия'],
+    phone: ['Telefono', 'Phone', 'Telefon', 'Téléphone', 'Телефон'],
+    whatOffer: ['Cosa offri?', 'What do you offer?', 'Was bietest du an?', 'Que proposez-vous ?', 'Что вы предлагаете?'],
+    whatOfferHint: ['Scegli almeno un servizio. Potrai cambiarli quando vuoi.', 'Choose at least one service. You can change them any time.', 'Wähle mindestens einen Dienst. Du kannst sie jederzeit ändern.', 'Choisissez au moins un service. Vous pourrez les modifier à tout moment.', 'Выберите хотя бы одну услугу. Изменить можно в любой момент.'],
+    catsError: ['Impossibile caricare le categorie. Riprova tra poco.', 'Could not load categories. Try again shortly.', 'Kategorien konnten nicht geladen werden. Bitte gleich erneut versuchen.', 'Impossible de charger les catégories. Réessayez dans un instant.', 'Не удалось загрузить категории. Попробуйте чуть позже.'],
+    catsLoading: ['Caricamento categorie…', 'Loading categories…', 'Kategorien werden geladen…', 'Chargement des catégories…', 'Загрузка категорий…'],
+    radius: ['Raggio d’azione', 'Service radius', 'Einsatzradius', 'Rayon d’action', 'Радиус работы'],
+    docsNote: ['Subito dopo ti chiederemo un documento d’identità per la verifica del team JOBBY: finché il profilo non è approvato non ricevi richieste, ma puoi già configurare listini e pagamenti.', 'Next we’ll ask for an ID document for the JOBBY team’s verification: until your profile is approved you won’t receive requests, but you can already set up prices and payouts.', 'Als Nächstes fragen wir nach einem Ausweis für die Prüfung durch das JOBBY-Team: Bis zur Freigabe erhältst du keine Anfragen, kannst aber schon Preise und Auszahlungen einrichten.', 'Ensuite, nous vous demanderons une pièce d’identité pour la vérification par l’équipe JOBBY : tant que le profil n’est pas approuvé, vous ne recevez pas de demandes, mais vous pouvez déjà configurer tarifs et paiements.', 'Далее мы попросим документ, удостоверяющий личность, для проверки командой JOBBY: до одобрения профиля заявки не поступают, но цены и выплаты уже можно настроить.'],
+    saving: ['Salvataggio…', 'Saving…', 'Wird gespeichert…', 'Enregistrement…', 'Сохранение…'],
+    saveContinue: ['Salva e continua', 'Save and continue', 'Speichern und weiter', 'Enregistrer et continuer', 'Сохранить и продолжить'],
+    continue: ['Continua', 'Continue', 'Weiter', 'Continuer', 'Продолжить'],
+  },
+})

@@ -10,6 +10,8 @@ import RichiestaSummary from '@/components/artigiani/RichiestaSummary'
 import PreventivoView from '@/components/artigiani/PreventivoView'
 import PaymentMethodCard from '@/components/PaymentMethodCard'
 import Stars from '@/components/Stars'
+import { useT } from '@/lib/LanguageContext'
+import { apiErrorText, loc, localeTag } from '@/lib/i18n'
 
 const APERTI = ['pubblicata', 'in_matching', 'con_proposte']
 
@@ -17,6 +19,7 @@ export default function ArtigianiDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const { user } = useAuth()
+  const t = useT()
   const [r, setR] = useState<ArtRichiesta | null>(null)
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -54,7 +57,7 @@ export default function ArtigianiDetailPage() {
   }
 
   if (loadError) return <p className="text-sm text-red-600">{loadError}</p>
-  if (!r) return <p className="text-gray-400">Caricamento…</p>
+  if (!r) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const stato = r.stato ?? ''
   const isImpresa = (r.binario ?? 'impresa') === 'impresa'
@@ -66,13 +69,13 @@ export default function ArtigianiDetailPage() {
   const garanziaAperta = !!garanziaFino && garanziaFino.getTime() > Date.now()
   const canCancel = !['completata', 'recensita', 'annullata'].includes(stato)
   const holdNote = isImpresa
-    ? 'L’importo viene bloccato sulla tua carta in garanzia e pagato al professionista solo a lavoro concluso.'
-    : 'L’importo viene registrato sul tuo Libretto Famiglia.'
+    ? t('artigiani.client.holdNoteCard')
+    : t('artigiani.client.holdNoteLf')
 
   return (
     <div className="space-y-4">
       <Link href="/client/artigiani" className="text-sm text-gray-500 hover:underline">
-        ← Le tue richieste
+        {t('req.backToList')}
       </Link>
 
       <RichiestaSummary r={r} config={config} />
@@ -80,11 +83,11 @@ export default function ArtigianiDetailPage() {
       {error && (
         <p className="text-sm text-red-600">
           {error}
-          {error.includes('Pagamenti') && (
+          {error === apiErrorText('artigiani', 'client_payment_method_missing') && (
             <>
               {' '}
               <Link href="/client/pagamenti" className="underline">
-                Vai a Pagamenti
+                {t('req.goToPayments')}
               </Link>
             </>
           )}
@@ -94,7 +97,7 @@ export default function ArtigianiDetailPage() {
       {/* 1. In attesa di proposte / scelta del professionista */}
       {APERTI.includes(stato) && !r.proposte?.length && (
         <div className="card text-sm text-gray-600">
-          Richiesta inviata ai professionisti in zona. Riceverai una notifica quando arriva una proposta.
+          {t('req.waitingProposals')}
         </div>
       )}
 
@@ -102,22 +105,22 @@ export default function ArtigianiDetailPage() {
         <>
           {needsCard && <PaymentMethodCard compact />}
           <div className="card space-y-3">
-            <p className="font-semibold">Proposte ricevute</p>
+            <p className="font-semibold">{t('req.proposals')}</p>
             <p className="text-xs text-gray-500">
               {r.modalita === 'diagnosi'
-                ? 'Il prezzo è il diritto di chiamata per il sopralluogo. '
-                : 'Il prezzo è quello dell’intervento scelto. '}
+                ? t('artigiani.client.proposalsPriceDiag')
+                : t('artigiani.client.proposalsPriceFixed')}
               {holdNote}
             </p>
             {r.proposte.map((p) => (
               <div key={p.provider_id} className="border rounded-lg p-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{p.provider_nome || 'Professionista'}</p>
+                    <p className="font-medium">{p.provider_nome || t('req.professional')}</p>
                     <p className="text-xs text-gray-500 space-x-2">
                       {!!p.provider_rating && <span>★ {Number(p.provider_rating).toFixed(1)}</span>}
-                      {p.abilitazione_ok && <span className="text-green-700">✓ Abilitazione verificata</span>}
-                      {p.tariffa_oraria != null && <span>{eur(p.tariffa_oraria)}/h</span>}
+                      {p.abilitazione_ok && <span className="text-green-700">{t('artigiani.client.licenseOk')}</span>}
+                      {p.tariffa_oraria != null && <span>{t('artigiani.client.perHour', { price: eur(p.tariffa_oraria) })}</span>}
                       {p.tempi_tipici && <span>{p.tempi_tipici}</span>}
                     </p>
                   </div>
@@ -128,13 +131,13 @@ export default function ArtigianiDetailPage() {
                   onClick={() =>
                     act(`confirm-${p.provider_id}`, `/artigiani/richieste/${id}/confirm`, {
                       body: { provider_id: p.provider_id },
-                      confirm: `Confermare ${p.provider_nome || 'questo professionista'} per ${eur(p.prezzo)}?`,
+                      confirm: t('artigiani.client.confirmChoice', { name: p.provider_nome || t('artigiani.client.thisPro'), price: eur(p.prezzo) }),
                     })
                   }
                   disabled={!!busy}
                   className="btn-primary text-sm"
                 >
-                  {busy === `confirm-${p.provider_id}` ? 'Conferma…' : 'Scegli e conferma'}
+                  {busy === `confirm-${p.provider_id}` ? t('req.confirming') : t('req.chooseConfirm')}
                 </button>
               </div>
             ))}
@@ -145,14 +148,14 @@ export default function ArtigianiDetailPage() {
       {/* 2. Confermata: attesa del sopralluogo o dell'intervento */}
       {stato === 'confermata' && (
         <div className="card space-y-2">
-          <p className="font-semibold">Professionista confermato</p>
+          <p className="font-semibold">{t('artigiani.client.proConfirmed')}</p>
           <p className="text-sm text-gray-600">
             {r.modalita === 'diagnosi'
-              ? 'Dopo il sopralluogo il tecnico chiuderà la chiamata oppure ti invierà un preventivo da valutare qui.'
-              : 'A lavoro finito tu o il professionista potete segnarlo come completato.'}
+              ? t('artigiani.client.afterDiagnosis')
+              : t('artigiani.client.afterFixed')}
           </p>
           {r.modalita === 'paniere' && (
-            <CompleteButton busy={busy} onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { body: { foto_dopo: [] }, confirm: 'Confermi che il lavoro è stato completato? Il pagamento verrà liberato al professionista.' })} />
+            <CompleteButton busy={busy} onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { body: { foto_dopo: [] }, confirm: t('artigiani.client.confirmComplete') })} />
           )}
         </div>
       )}
@@ -165,26 +168,26 @@ export default function ArtigianiDetailPage() {
             <>
               {needsCard && <PaymentMethodCard compact />}
               <p className="text-xs text-gray-500">
-                Se accetti, {eur(r.preventivo.importo_da_autorizzare)} {isImpresa ? 'vengono bloccati in garanzia' : 'vengono registrati sul Libretto Famiglia'}. Se rifiuti, la richiesta si chiude e resta dovuto solo il diritto di chiamata.
+                {t(isImpresa ? 'artigiani.client.quoteAcceptHold' : 'artigiani.client.quoteAcceptLf', { price: eur(r.preventivo.importo_da_autorizzare) })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={() => act('accept', `/artigiani/richieste/${id}/preventivo/accept`, { confirm: 'Accettare il preventivo?' })}
+                  onClick={() => act('accept', `/artigiani/richieste/${id}/preventivo/accept`, { confirm: t('artigiani.client.confirmAccept') })}
                   disabled={!!busy}
                   className="btn-primary text-sm"
                 >
-                  {busy === 'accept' ? 'Attendi…' : 'Accetta preventivo'}
+                  {busy === 'accept' ? t('artigiani.client.wait') : t('artigiani.client.acceptQuote')}
                 </button>
                 <button
                   onClick={() =>
                     act('reject', `/artigiani/richieste/${id}/preventivo/reject`, {
-                      confirm: 'Rifiutare il preventivo? La richiesta verrà chiusa e il diritto di chiamata pagato al tecnico.',
+                      confirm: t('artigiani.client.confirmReject'),
                     })
                   }
                   disabled={!!busy}
                   className="text-sm text-red-600 underline px-2"
                 >
-                  Rifiuta
+                  {t('req.reject')}
                 </button>
               </div>
             </>
@@ -195,7 +198,7 @@ export default function ArtigianiDetailPage() {
       {/* 4. Lavoro in corso: extra da approvare, completamento */}
       {extraPending.length > 0 && (
         <div className="card space-y-3 border-2 border-jobby-accent/30">
-          <p className="font-semibold">Il tecnico chiede un extra</p>
+          <p className="font-semibold">{t('artigiani.client.extraRequested')}</p>
           {extraPending.map((e) => (
             <div key={e.id} className="border rounded-lg p-3 space-y-2">
               <div className="flex justify-between gap-3">
@@ -208,14 +211,14 @@ export default function ArtigianiDetailPage() {
                   disabled={!!busy}
                   className="btn-primary text-xs"
                 >
-                  {busy === `extra-${e.id}` ? 'Attendi…' : 'Approva'}
+                  {busy === `extra-${e.id}` ? t('artigiani.client.wait') : t('req.approve')}
                 </button>
                 <button
                   onClick={() => act(`extra-no-${e.id}`, `/artigiani/richieste/${id}/extra/approve`, { body: { extra_id: e.id, approve: false } })}
                   disabled={!!busy}
                   className="text-xs text-red-600 underline px-2"
                 >
-                  Rifiuta
+                  {t('req.reject')}
                 </button>
               </div>
             </div>
@@ -226,12 +229,12 @@ export default function ArtigianiDetailPage() {
 
       {extraDone.length > 0 && (
         <div className="card space-y-1">
-          <p className="font-semibold text-sm">Extra</p>
+          <p className="font-semibold text-sm">{t('artigiani.client.extras')}</p>
           {extraDone.map((e) => (
             <p key={e.id} className="text-sm flex justify-between gap-3">
               <span>{e.descrizione}</span>
               <span className={e.stato === 'approvato' ? '' : 'line-through text-gray-400'}>
-                {eur(e.importo)} · {e.stato === 'approvato' ? 'approvato' : 'rifiutato'}
+                {eur(e.importo)} · {e.stato === 'approvato' ? t('artigiani.client.approved') : t('artigiani.client.rejected')}
               </span>
             </p>
           ))}
@@ -240,21 +243,22 @@ export default function ArtigianiDetailPage() {
 
       {stato === 'in_corso' && (
         <div className="card space-y-2">
-          <p className="font-semibold">Lavoro in corso</p>
-          <p className="text-sm text-gray-600">Quando il lavoro è finito, segnalo come completato per liberare il pagamento.</p>
+          <p className="font-semibold">{t('artigiani.client.inProgress')}</p>
+          <p className="text-sm text-gray-600">{t('artigiani.client.inProgressInfo')}</p>
           <CompleteButton
             busy={busy}
             disabled={extraPending.length > 0}
-            onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { body: { foto_dopo: [] }, confirm: 'Confermi che il lavoro è stato completato? Il pagamento verrà liberato al professionista.' })}
+            onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { body: { foto_dopo: [] }, confirm: t('artigiani.client.confirmComplete') })}
           />
-          {extraPending.length > 0 && <p className="text-xs text-gray-500">Prima rispondi alla richiesta di extra.</p>}
+          {extraPending.length > 0 && <p className="text-xs text-gray-500">{t('artigiani.client.answerExtraFirst')}</p>}
         </div>
       )}
 
       {/* 5. Chiusura: esito, recensione, garanzia */}
       {(stato === 'completata' || stato === 'recensita') && r.esito && r.esito !== 'preventivo' && (
         <div className="card text-sm text-gray-600">
-          Esito del sopralluogo: <strong>{config?.esiti.find((e) => e.id === r.esito)?.it ?? r.esito}</strong>
+          {t('artigiani.client.outcome')}{' '}
+          <strong>{(() => { const es = config?.esiti.find((e) => e.id === r.esito); return es ? loc(es) : r.esito })()}</strong>
         </div>
       )}
 
@@ -266,24 +270,24 @@ export default function ArtigianiDetailPage() {
           }}
           className="card space-y-3"
         >
-          <p className="font-semibold">Com’è andata? Lascia una recensione</p>
+          <p className="font-semibold">{t('req.reviewTitle')}</p>
           <Stars value={rating} onChange={setRating} />
           <textarea
             className="input min-h-[80px]"
-            placeholder="Commento (facoltativo)"
+            placeholder={t('req.commentOptional')}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             maxLength={1000}
           />
           <button type="submit" disabled={!!busy} className="btn-primary text-sm">
-            {busy === 'review' ? 'Invio…' : 'Invia recensione'}
+            {busy === 'review' ? t('req.sending') : t('req.sendReview')}
           </button>
         </form>
       )}
 
       {stato === 'recensita' && r.recensione && (
         <div className="card space-y-2">
-          <p className="font-semibold">La tua recensione</p>
+          <p className="font-semibold">{t('req.yourReview')}</p>
           <Stars value={r.recensione.rating} size="text-xl" />
           {r.recensione.comment && <p className="text-sm text-gray-700">{r.recensione.comment}</p>}
         </div>
@@ -291,32 +295,30 @@ export default function ArtigianiDetailPage() {
 
       {(stato === 'completata' || stato === 'recensita') && (
         <div className="card space-y-2">
-          <p className="font-semibold text-sm">Garanzia</p>
+          <p className="font-semibold text-sm">{t('artigiani.client.warranty')}</p>
           {r.garanzia_richiesta ? (
             <p className="text-sm text-gray-600">
-              Richiesta di garanzia aperta il {new Date(r.garanzia_richiesta.at).toLocaleDateString('it-IT')}. Il
-              team JOBBY ti contatterà.
+              {t('artigiani.client.warrantyOpen', { date: new Date(r.garanzia_richiesta.at).toLocaleDateString(localeTag()) })}
             </p>
           ) : garanziaAperta ? (
             <>
               <p className="text-sm text-gray-600">
-                Problemi con il lavoro? Puoi aprire una richiesta di garanzia fino al{' '}
-                {garanziaFino!.toLocaleDateString('it-IT')}.
+                {t('artigiani.client.warrantyUntil', { date: garanziaFino!.toLocaleDateString(localeTag()) })}
               </p>
               <button
                 onClick={() =>
                   act('garanzia', `/artigiani/richieste/${id}/garanzia`, {
-                    confirm: 'Aprire una richiesta di garanzia? Il professionista e il team JOBBY verranno avvisati.',
+                    confirm: t('artigiani.client.confirmWarranty'),
                   })
                 }
                 disabled={!!busy}
                 className="text-sm text-jobby-accent underline"
               >
-                {busy === 'garanzia' ? 'Invio…' : 'Apri richiesta di garanzia'}
+                {busy === 'garanzia' ? t('req.sending') : t('artigiani.client.openWarranty')}
               </button>
             </>
           ) : (
-            <p className="text-sm text-gray-500">Il periodo di garanzia ({garanziaGiorni} giorni) è terminato.</p>
+            <p className="text-sm text-gray-500">{t('artigiani.client.warrantyEnded', { days: garanziaGiorni })}</p>
           )}
         </div>
       )}
@@ -326,15 +328,15 @@ export default function ArtigianiDetailPage() {
           onClick={() =>
             act('cancel', `/artigiani/richieste/${id}/cancel`, {
               confirm: APERTI.includes(stato)
-                ? 'Annullare questa richiesta?'
-                : 'Annullare? Il professionista è già confermato: potrebbe essere trattenuta una parte dell’importo in base all’anticipo con cui annulli.',
+                ? t('req.confirmCancel')
+                : t('artigiani.client.confirmCancelConfirmed'),
               after: () => router.push('/client/artigiani'),
             })
           }
           disabled={!!busy}
           className="text-sm text-red-600 underline"
         >
-          Annulla richiesta
+          {t('req.cancelRequest')}
         </button>
       )}
     </div>
@@ -342,9 +344,10 @@ export default function ArtigianiDetailPage() {
 }
 
 function CompleteButton({ busy, onClick, disabled }: { busy: string | null; onClick: () => void; disabled?: boolean }) {
+  const t = useT()
   return (
     <button onClick={onClick} disabled={!!busy || disabled} className="btn-primary text-sm">
-      {busy === 'complete' ? 'Attendi…' : 'Lavoro completato'}
+      {busy === 'complete' ? t('artigiani.client.wait') : t('artigiani.client.jobDone')}
     </button>
   )
 }

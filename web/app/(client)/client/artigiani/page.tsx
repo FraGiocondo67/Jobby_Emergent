@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { ArtConfig, ArtRichiesta, errorMessage, eur, statoLabel } from '@/lib/artigiani'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 export default function ArtigianiListPage() {
+  const t = useT()
   const [items, setItems] = useState<ArtRichiesta[] | null>(null)
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -27,15 +30,15 @@ export default function ArtigianiListPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-jobby-navy">Artigiani — le tue richieste</h1>
+        <h1 className="text-xl font-bold text-jobby-navy">{t('artigiani.client.listTitle')}</h1>
         <Link href="/client/artigiani/new" className="btn-primary text-sm">
-          + Nuova richiesta
+          {t('req.newRequest')}
         </Link>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {items === null && !error && <p className="text-gray-400">Caricamento…</p>}
-      {items?.length === 0 && <p className="text-gray-500">Non hai ancora nessuna richiesta.</p>}
+      {items === null && !error && <p className="text-gray-400">{t('common.loading')}</p>}
+      {items?.length === 0 && <p className="text-gray-500">{t('req.noRequests')}</p>}
 
       <div className="space-y-3">
         {items?.map((r) => {
@@ -48,10 +51,10 @@ export default function ArtigianiListPage() {
             >
               <div className="min-w-0">
                 <p className="font-semibold">
-                  {m?.icon ?? '🛠️'} {m?.it ?? r.mestiere}
-                  {r.urgente && <span className="ml-2 text-xs text-jobby-accent">⚡ urgente</span>}
+                  {m?.icon ?? '🛠️'} {m ? loc(m) : r.mestiere}
+                  {r.urgente && <span className="ml-2 text-xs text-jobby-accent">{t('artigiani.client.urgentTag')}</span>}
                 </p>
-                <p className="text-xs text-gray-500 truncate">{r.intervento?.it ?? r.descrizione ?? '—'}</p>
+                <p className="text-xs text-gray-500 truncate">{r.intervento ? loc(r.intervento) : r.descrizione ?? '—'}</p>
               </div>
               <div className="text-right shrink-0">
                 <p className={`text-sm font-medium ${daFare(r) ? 'text-jobby-accent' : 'text-gray-600'}`}>

@@ -1,5 +1,7 @@
 'use client'
 
+import { useT } from '@/lib/LanguageContext'
+
 export default function Stars({
   value,
   onChange,
@@ -9,8 +11,9 @@ export default function Stars({
   onChange?: (v: number) => void
   size?: string
 }) {
+  const t = useT()
   return (
-    <div className="flex gap-1" role={onChange ? 'radiogroup' : undefined} aria-label="Valutazione">
+    <div className="flex gap-1" role={onChange ? 'radiogroup' : undefined} aria-label={t('ui.stars.label')}>
       {[1, 2, 3, 4, 5].map((i) =>
         onChange ? (
           <button
@@ -18,7 +21,7 @@ export default function Stars({
             type="button"
             role="radio"
             aria-checked={i === value}
-            aria-label={`${i} stell${i === 1 ? 'a' : 'e'}`}
+            aria-label={i === 1 ? t('ui.stars.one') : t('ui.stars.many', { n: i })}
             onClick={() => onChange(i)}
             className={`${size} leading-none ${i <= value ? 'text-amber-400' : 'text-gray-300'}`}
           >

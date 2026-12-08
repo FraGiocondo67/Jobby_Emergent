@@ -16,6 +16,8 @@ import {
   etaLabel,
   eur,
 } from '@/lib/babysitting'
+import { useT } from '@/lib/LanguageContext'
+import { loc, tt } from '@/lib/i18n'
 
 interface Range {
   providers: number
@@ -27,15 +29,7 @@ interface Estimate {
   ranges: Record<Binario, Range>
 }
 
-const GIORNI = [
-  { id: 'mon', it: 'Lun' },
-  { id: 'tue', it: 'Mar' },
-  { id: 'wed', it: 'Mer' },
-  { id: 'thu', it: 'Gio' },
-  { id: 'fri', it: 'Ven' },
-  { id: 'sat', it: 'Sab' },
-  { id: 'sun', it: 'Dom' },
-]
+const GIORNI = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 function tomorrow(): string {
   const d = new Date(Date.now() + 86400000)
@@ -52,12 +46,13 @@ function durata(start: string, end: string): number {
 }
 
 function rangeText(r?: Range): string {
-  if (!r || r.min == null) return 'Nessuna babysitter disponibile in zona'
+  if (!r || r.min == null) return tt('babysitting.client.noneNearby')
   return r.min === r.max ? eur(r.min) : `${eur(r.min)} – ${eur(r.max)}`
 }
 
 export default function NewBabysittingPage() {
   const router = useRouter()
+  const t = useT()
   const [cfg, setCfg] = useState<BsConfigOptions | null>(null)
   const [children, setChildren] = useState<Child[] | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -123,13 +118,13 @@ export default function NewBabysittingPage() {
       return
     }
     setEstimating(true)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<Estimate>('/babysitting/estimate', { method: 'POST', body: { binario, config, lat: coords.lat, lng: coords.lng } })
         .then(setEstimate)
         .catch(() => setEstimate(null))
         .finally(() => setEstimating(false))
     }, 400)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, coords?.lat, coords?.lng])
 
@@ -172,24 +167,24 @@ export default function NewBabysittingPage() {
   }
 
   if (!cfg || children === null) {
-    return error ? <p className="text-sm text-red-600">{error}</p> : <p className="text-gray-400">Caricamento…</p>
+    return error ? <p className="text-sm text-red-600">{error}</p> : <p className="text-gray-400">{t('common.loading')}</p>
   }
 
   return (
     <form onSubmit={submit} className="space-y-4">
       <Link href="/client/babysitting" className="text-sm text-gray-500 hover:underline">
-        ← Babysitting
+        {t('babysitting.client.back')}
       </Link>
-      <h1 className="text-xl font-bold text-jobby-navy">Nuova richiesta babysitting</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('babysitting.client.newTitle')}</h1>
 
       {/* 1. Bambini */}
       <section className="card space-y-2">
-        <p className="font-semibold">Per chi?</p>
+        <p className="font-semibold">{t('babysitting.client.forWhom')}</p>
         {children.length === 0 ? (
           <p className="text-sm text-gray-600">
-            Prima crea la scheda di almeno un bambino.{' '}
+            {t('babysitting.client.createCardFirst')}{' '}
             <Link href="/client/babysitting/bambini" className="text-jobby-accent underline">
-              Vai a “I miei bambini”
+              {t('babysitting.client.goToChildren')}
             </Link>
           </p>
         ) : (
@@ -206,13 +201,13 @@ export default function NewBabysittingPage() {
                   />
                   <span>
                     {c.nome} · {etaLabel(c.eta_mesi)}
-                    {tooYoung && ' (sotto i 12 mesi, non ancora disponibile)'}
+                    {tooYoung && t('babysitting.client.tooYoung')}
                   </span>
                 </label>
               )
             })}
             <Link href="/client/babysitting/bambini" className="text-xs text-jobby-accent">
-              Gestisci le schede
+              {t('babysitting.client.manageCards')}
             </Link>
           </>
         )}
@@ -220,43 +215,43 @@ export default function NewBabysittingPage() {
 
       {/* 2. Quando */}
       <section className="card space-y-3">
-        <p className="font-semibold">Quando?</p>
+        <p className="font-semibold">{t('babysitting.client.when')}</p>
         <div className="grid grid-cols-3 gap-2">
           <label className="text-sm col-span-3 sm:col-span-1">
-            Giorno
+            {t('babysitting.client.day')}
             <input className="input mt-1" type="date" value={date} min={tomorrow()} onChange={(e) => setDate(e.target.value)} required />
           </label>
           <label className="text-sm">
-            Dalle
+            {t('babysitting.client.from')}
             <input className="input mt-1" type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} required />
           </label>
           <label className="text-sm">
-            Alle
+            {t('babysitting.client.to')}
             <input className="input mt-1" type="time" step={900} value={end} onChange={(e) => setEnd(e.target.value)} required />
           </label>
         </div>
         {ore > 0 ? (
-          <p className="text-xs text-gray-500">Durata: {ore} ore</p>
+          <p className="text-xs text-gray-500">{t('babysitting.client.duration', { n: ore })}</p>
         ) : (
-          <p className="text-xs text-red-600">L’orario di fine deve essere dopo l’inizio (stesso giorno).</p>
+          <p className="text-xs text-red-600">{t('babysitting.client.endAfterStart')}</p>
         )}
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} /> Urgente
+            <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} /> {t('babysitting.client.urgent')}
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={serale} onChange={(e) => setSerale(e.target.checked)} /> Orario serale
+            <input type="checkbox" checked={serale} onChange={(e) => setSerale(e.target.checked)} /> {t('babysitting.summary.evening')}
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={festivo} onChange={(e) => setFestivo(e.target.checked)} /> Giorno festivo
+            <input type="checkbox" checked={festivo} onChange={(e) => setFestivo(e.target.checked)} /> {t('babysitting.summary.holiday')}
           </label>
         </div>
         <label className="text-sm block">
-          Ricorrenza
+          {t('babysitting.client.recurrence')}
           <select className="input mt-1" value={ricorrenza} onChange={(e) => setRicorrenza(e.target.value)}>
             {cfg.ricorrenze.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.it}
+                {loc(r)}
               </option>
             ))}
           </select>
@@ -265,12 +260,12 @@ export default function NewBabysittingPage() {
           <div className="flex flex-wrap gap-2">
             {GIORNI.map((g) => (
               <button
-                key={g.id}
+                key={g}
                 type="button"
-                onClick={() => toggle(giorni, setGiorni, g.id)}
-                className={`px-3 py-1.5 rounded-lg border text-sm ${giorni.includes(g.id) ? 'border-jobby-accent bg-orange-50' : 'border-gray-200'}`}
+                onClick={() => toggle(giorni, setGiorni, g)}
+                className={`px-3 py-1.5 rounded-lg border text-sm ${giorni.includes(g) ? 'border-jobby-accent bg-orange-50' : 'border-gray-200'}`}
               >
-                {g.it}
+                {t(`babysitting.days.${g}`)}
               </button>
             ))}
           </div>
@@ -280,7 +275,7 @@ export default function NewBabysittingPage() {
       {/* 3. Aiuto compiti */}
       <section className="card space-y-3">
         <label className="flex items-center gap-2 font-semibold">
-          <input type="checkbox" checked={ripOn} onChange={(e) => setRipOn(e.target.checked)} /> Serve anche aiuto compiti
+          <input type="checkbox" checked={ripOn} onChange={(e) => setRipOn(e.target.checked)} /> {t('babysitting.client.homeworkToo')}
         </label>
         {ripOn && (
           <>
@@ -292,23 +287,23 @@ export default function NewBabysittingPage() {
                   onClick={() => toggle(ripMaterie, setRipMaterie, s.id)}
                   className={`px-3 py-1.5 rounded-lg border text-sm ${ripMaterie.includes(s.id) ? 'border-jobby-accent bg-orange-50' : 'border-gray-200'}`}
                 >
-                  {s.it}
+                  {loc(s)}
                 </button>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-sm">
-                Livello
+                {t('babysitting.client.level')}
                 <select className="input mt-1" value={ripLivello} onChange={(e) => setRipLivello(e.target.value)}>
                   {cfg.school_levels.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.it}
+                      {loc(l)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="text-sm">
-                Ore di compiti
+                {t('babysitting.client.homeworkHours')}
                 <input
                   className="input mt-1"
                   type="number"
@@ -320,28 +315,28 @@ export default function NewBabysittingPage() {
                 />
               </label>
             </div>
-            <p className="text-xs text-gray-500">Le ore di compiti hanno una tariffa propria, incluse nella durata totale.</p>
+            <p className="text-xs text-gray-500">{t('babysitting.client.homeworkRate')}</p>
           </>
         )}
       </section>
 
       {/* 4. Dove */}
       <section className="card space-y-3">
-        <p className="font-semibold">Dove?</p>
+        <p className="font-semibold">{t('babysitting.client.where')}</p>
         <AddressField value={address} onChange={setAddress} />
         <input
           className="input"
-          placeholder="Accesso (citofono, piano…) — visibile solo alla babysitter confermata"
+          placeholder={t('babysitting.client.accessPh')}
           value={accesso}
           onChange={(e) => setAccesso(e.target.value)}
         />
-        <textarea className="input" rows={2} placeholder="Note (facoltative)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <textarea className="input" rows={2} placeholder={t('babysitting.client.notesPh2')} value={note} onChange={(e) => setNote(e.target.value)} />
       </section>
 
       {/* 5. Binario + stima */}
       <section className="card space-y-3">
-        <p className="font-semibold">Come vuoi pagare?</p>
-        {!coords && <p className="text-xs text-gray-500">Verifica l’indirizzo per vedere i prezzi delle babysitter in zona.</p>}
+        <p className="font-semibold">{t('babysitting.client.howPay')}</p>
+        {!coords && <p className="text-xs text-gray-500">{t('babysitting.client.verifyForPrices')}</p>}
         {(['persona_lf', 'piva'] as Binario[]).map((b) => {
           const info = cfg.binari.find((x) => x.id === b)
           const r = estimate?.ranges[b]
@@ -355,11 +350,11 @@ export default function NewBabysittingPage() {
               <span className="flex items-start gap-2">
                 <input type="radio" name="binario" className="mt-1" checked={binario === b} onChange={() => setBinario(b)} />
                 <span>
-                  <span className="block font-medium">{info?.it ?? BINARIO_LABEL[b]}</span>
-                  {info?.desc_it && <span className="block text-xs text-gray-500">{info.desc_it}</span>}
+                  <span className="block font-medium">{info ? loc(info) : BINARIO_LABEL[b]}</span>
+                  {info?.desc_it && <span className="block text-xs text-gray-500">{loc({ it: info.desc_it, en: (info as { desc_en?: string }).desc_en })}</span>}
                   {r && (
                     <span className="block text-xs text-gray-500">
-                      {r.providers} babysitter disponibil{r.providers === 1 ? 'e' : 'i'}
+                      {r.providers === 1 ? t('babysitting.client.availableOne') : t('babysitting.client.availableMany', { n: r.providers })}
                     </span>
                   )}
                 </span>
@@ -372,15 +367,15 @@ export default function NewBabysittingPage() {
         })}
         <p className="text-xs text-gray-500">
           {binario === 'piva'
-            ? 'Pagamento con carta: l’importo viene bloccato in garanzia alla conferma e pagato a fine servizio.'
-            : 'Pagamento con Libretto Famiglia INPS: l’importo viene registrato sul tuo libretto alla conferma.'}
+            ? t('babysitting.client.payPiva')
+            : t('babysitting.client.payLf')}
         </p>
       </section>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <button type="submit" disabled={!valid || busy} className="btn-primary w-full">
-        {busy ? 'Invio…' : 'Pubblica la richiesta'}
+        {busy ? t('req.sending') : t('babysitting.client.publish')}
       </button>
     </form>
   )

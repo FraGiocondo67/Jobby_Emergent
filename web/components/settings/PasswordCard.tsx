@@ -9,10 +9,12 @@
  */
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useT } from '@/lib/LanguageContext'
 
 const MIN_LEN = 8
 
 export default function PasswordCard({ email }: { email: string }) {
+  const t = useT()
   const [pwd, setPwd] = useState('')
   const [confirmPwd, setConfirmPwd] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,38 +23,38 @@ export default function PasswordCard({ email }: { email: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setMsg(null)
-    if (pwd.length < MIN_LEN) return setMsg({ ok: false, text: `La password deve avere almeno ${MIN_LEN} caratteri.` })
-    if (pwd !== confirmPwd) return setMsg({ ok: false, text: 'Le due password non coincidono.' })
-    if (!window.confirm('Confermi di voler cambiare la password? Dovrai usare quella nuova al prossimo accesso.')) return
+    if (pwd.length < MIN_LEN) return setMsg({ ok: false, text: t('ui.settings.pwdMin', { n: MIN_LEN }) })
+    if (pwd !== confirmPwd) return setMsg({ ok: false, text: t('ui.settings.pwdMismatch') })
+    if (!window.confirm(t('ui.settings.pwdConfirm'))) return
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password: pwd })
     setBusy(false)
     if (error) {
       const text = /different from the old/i.test(error.message)
-        ? 'La nuova password deve essere diversa da quella attuale.'
+        ? t('ui.settings.pwdSame')
         : /reauthentication|recent login/i.test(error.message)
-          ? 'Per sicurezza esci e rientra, poi riprova a cambiare la password.'
+          ? t('ui.settings.pwdReauth')
           : /weak|pwned|characters/i.test(error.message)
-            ? 'Password troppo debole: usa lettere, numeri e simboli.'
-            : 'Non è stato possibile cambiare la password. Riprova.'
+            ? t('ui.settings.pwdWeak')
+            : t('ui.settings.pwdFailed')
       return setMsg({ ok: false, text })
     }
     setPwd('')
     setConfirmPwd('')
-    setMsg({ ok: true, text: 'Password aggiornata.' })
+    setMsg({ ok: true, text: t('ui.settings.pwdUpdated') })
   }
 
   return (
     <form onSubmit={submit} className="card space-y-3">
-      <h2 className="font-semibold text-jobby-navy">Accesso</h2>
+      <h2 className="font-semibold text-jobby-navy">{t('ui.settings.access')}</h2>
       <div>
-        <label className="block text-sm font-medium">Email</label>
+        <label className="block text-sm font-medium">{t('ui.settings.email')}</label>
         <input className="input bg-gray-50 text-gray-500" value={email} readOnly />
-        <p className="mt-1 text-xs text-gray-500">L&apos;email di accesso non si può modificare da qui.</p>
+        <p className="mt-1 text-xs text-gray-500">{t('ui.settings.emailReadonly')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-sm font-medium">Nuova password</label>
+          <label className="block text-sm font-medium">{t('ui.settings.newPassword')}</label>
           <input
             type="password"
             className="input"
@@ -63,7 +65,7 @@ export default function PasswordCard({ email }: { email: string }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Ripeti nuova password</label>
+          <label className="block text-sm font-medium">{t('ui.settings.repeatPassword')}</label>
           <input
             type="password"
             className="input"
@@ -75,7 +77,7 @@ export default function PasswordCard({ email }: { email: string }) {
       </div>
       {msg && <p className={`text-sm ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.text}</p>}
       <button type="submit" disabled={busy || !pwd} className="btn-primary text-sm">
-        {busy ? 'Aggiornamento…' : 'Cambia password'}
+        {busy ? t('ui.settings.updating') : t('ui.settings.changePassword')}
       </button>
     </form>
   )

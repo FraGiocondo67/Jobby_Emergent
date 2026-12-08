@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/babysitting'
+import { useT } from '@/lib/LanguageContext'
 
 interface EmergencyOut {
   emergency_numbers: { label_it: string; number: string }[]
@@ -16,6 +17,7 @@ interface EmergencyOut {
  * mostra solo alla babysitter: alla famiglia è il proprio).
  */
 export default function EmergencyButton({ rid, showParent }: { rid: string; showParent: boolean }) {
+  const t = useT()
   const [data, setData] = useState<EmergencyOut | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -39,7 +41,7 @@ export default function EmergencyButton({ rid, showParent }: { rid: string; show
         disabled={busy}
         className="w-full rounded-xl bg-red-600 text-white font-bold py-3 hover:bg-red-700 disabled:opacity-60"
       >
-        {busy ? '…' : '🆘 Emergenza'}
+        {busy ? '…' : t('babysitting.sos.button')}
       </button>
       {error && <p className="text-sm text-red-600">{error}</p>}
       {data && (
@@ -52,11 +54,11 @@ export default function EmergencyButton({ rid, showParent }: { rid: string; show
           ))}
           {showParent && data.parent_contact?.phone && (
             <a href={`tel:${data.parent_contact.phone}`} className="flex items-center justify-between border-t pt-2">
-              <span>Genitore{data.parent_contact.nome ? ` — ${data.parent_contact.nome}` : ''}</span>
+              <span>{t('babysitting.sos.parent')}{data.parent_contact.nome ? ` — ${data.parent_contact.nome}` : ''}</span>
               <strong>{data.parent_contact.phone}</strong>
             </a>
           )}
-          <p className="text-xs text-gray-500">La segnalazione è stata registrata dal team JOBBY.</p>
+          <p className="text-xs text-gray-500">{t('babysitting.sos.logged')}</p>
         </div>
       )}
     </div>

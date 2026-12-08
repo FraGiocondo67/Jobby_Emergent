@@ -18,6 +18,8 @@ import {
   quando,
   statoLabel,
 } from '@/lib/driver'
+import { useT } from '@/lib/LanguageContext'
+import { apiErrorText, loc, tt } from '@/lib/i18n'
 
 const CHIUSI = ['completata', 'recensita', 'annullata']
 
@@ -38,12 +40,13 @@ function mapUrl(lat: number, lng: number) {
 function secondsAgo(iso?: string): string {
   if (!iso) return ''
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  return s < 60 ? `${s} s fa` : `${Math.round(s / 60)} min fa`
+  return s < 60 ? tt('driver.client.secAgo', { n: s }) : tt('driver.client.minAgo', { n: Math.round(s / 60) })
 }
 
 export default function DriverDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const t = useT()
   const [r, setR] = useState<DriverRichiesta | null>(null)
   const [config, setConfig] = useState<DriverConfig | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -71,10 +74,10 @@ export default function DriverDetailPage() {
   useEffect(() => {
     const ms = pollMs(stato)
     if (!ms) return
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (document.visibilityState === 'visible') load()
     }, ms)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [stato, load])
 
   async function act<T = unknown>(key: string, path: string, opts: { body?: unknown; confirm?: string } = {}): Promise<T | null> {
@@ -95,13 +98,19 @@ export default function DriverDetailPage() {
   }
 
   if (loadError && !r) return <p className="text-sm text-red-600">{loadError}</p>
-  if (!r) return <p className="text-gray-400">Caricamento…</p>
+  if (!r) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const isTaxi = r.tipo === 'taxi'
   const needsCard = !user?.default_payment_method_id
   const classe = config?.vehicle_classes.find((c) => c.id === r.classe)
-  const motivo = (mid: string) => config?.ritocco_motivi.find((m) => m.id === mid)?.it ?? mid
-  const specialLabel = (sid: string) => config?.special_needs.find((s) => s.id === sid)?.it ?? sid
+  const motivo = (mid: string) => {
+    const m = config?.ritocco_motivi.find((x) => x.id === mid)
+    return m ? loc(m) : mid
+  }
+  const specialLabel = (sid: string) => {
+    const x = config?.special_needs.find((y) => y.id === sid)
+    return x ? loc(x) : sid
+  }
   const scelto = r.proposte?.find((p) => p.provider_id === r.provider_scelto)
   const extraPending = r.extra?.filter((e) => e.stato === 'pending') ?? []
   const extraDone = r.extra?.filter((e) => e.stato !== 'pending') ?? []
@@ -110,33 +119,35 @@ export default function DriverDetailPage() {
   const canCancel = !CHIUSI.includes(stato) && stato !== 'in_pagamento'
 
   async function cancel() {
-    let msg = 'Vuoi annullare la corsa?'
+    let msg = t('driver.client.confirmCancel')
     if (held && r) {
       const prev = cancellationPreview(r.pickup_at, bloccato, config?.cancellation)
       msg +=
-        `\n\nStai annullando ${prev.band} della partenza.` +
+        '\n\n' +
+        t('driver.client.cancellingBand', { band: prev.band }) +
+        '\n' +
         (prev.refundPct === 100
-          ? `\nRiceverai il rimborso completo di ${eur(prev.refund)}.`
+          ? t('driver.client.fullRefund', { price: eur(prev.refund) })
           : prev.refundPct === 0
-            ? `\nNessun rimborso: l’intero importo di ${eur(prev.charge)} va al driver come indennizzo.`
-            : `\nRimborso ${eur(prev.refund)} (${prev.refundPct}%); ${eur(prev.charge)} vanno al driver come indennizzo.`)
+            ? t('driver.client.noRefund', { price: eur(prev.charge) })
+            : t('driver.client.partialRefund', { refund: eur(prev.refund), pct: prev.refundPct, charge: eur(prev.charge) }))
     } else {
-      msg += '\n\nNon è stato ancora bloccato nessun importo: non ti verrà addebitato nulla.'
+      msg += '\n\n' + t('driver.client.nothingHeld')
     }
     const out = await act<{ settlement?: { refund_amount: number; indennizzo: number } | null }>('cancel', `/driver/richieste/${id}/cancel`, {
       confirm: msg,
     })
     if (out?.settlement) {
-      setNotice(`Corsa annullata. Rimborso: ${eur(out.settlement.refund_amount)}; indennizzo al driver: ${eur(out.settlement.indennizzo)}.`)
+      setNotice(t('driver.client.cancelledSettlement', { refund: eur(out.settlement.refund_amount), fee: eur(out.settlement.indennizzo) }))
     } else if (out) {
-      setNotice('Corsa annullata.')
+      setNotice(t('driver.client.cancelled'))
     }
   }
 
   return (
     <div className="space-y-4">
       <Link href="/client/driver" className="text-sm text-gray-500 hover:underline">
-        ← Le tue corse
+        {t('driver.client.backToList')}
       </Link>
 
       {/* Riepilogo */}
@@ -144,58 +155,59 @@ export default function DriverDetailPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-semibold text-lg">
-              {isTaxi ? '🚕 TAXI' : '🚘 NCC'} · {classe ? `${classe.icon} ${classe.it}` : r.classe}
+              {isTaxi ? '🚕 TAXI' : '🚘 NCC'} · {classe ? `${classe.icon} ${loc(classe)}` : r.classe}
             </p>
             <p className="text-sm text-gray-600">{quando(r.pickup_at)}</p>
           </div>
           <span className="text-sm font-medium text-jobby-accent">{statoLabel(stato)}</span>
         </div>
         <p className="text-sm">
-          <span className="text-gray-500">Da </span>
+          <span className="text-gray-500">{t('driver.client.fromShort')}</span>
           {r.partenza?.label}
           <br />
-          <span className="text-gray-500">A </span>
+          <span className="text-gray-500">{t('driver.client.toShort')}</span>
           {r.destinazione?.label}
         </p>
         <p className="text-xs text-gray-500">
-          ~{r.route?.distance_km} km · {r.route?.duration_min} min · {r.passeggeri} passegger{r.passeggeri === 1 ? 'o' : 'i'}
-          {r.bagagli ? ` · ${r.bagagli} bagagli` : ''}
-          {r.flight_number ? ` · volo ${r.flight_number}` : ''}
+          ~{r.route?.distance_km} km · {r.route?.duration_min} min ·{' '}
+          {r.passeggeri === 1 ? t('driver.client.passengersOne') : t('driver.client.passengersMany', { n: r.passeggeri })}
+          {r.bagagli ? t('driver.client.bags', { n: r.bagagli }) : ''}
+          {r.flight_number ? t('driver.client.flightV', { v: r.flight_number }) : ''}
         </p>
-        {r.ritorno && <p className="text-xs text-gray-500">Ritorno: {quando(r.ritorno.pickup_at)}</p>}
+        {r.ritorno && <p className="text-xs text-gray-500">{t('driver.client.returnV', { v: quando(r.ritorno.pickup_at) })}</p>}
         {r.passeggero && (
           <p className="text-xs text-gray-500">
-            Passeggero: {r.passeggero.nome} ({r.passeggero.tel})
+            {t('driver.client.passengerV', { name: r.passeggero.nome, tel: r.passeggero.tel })}
           </p>
         )}
-        {r.minore && <p className="text-xs text-amber-700">Minorenne non accompagnato (consenso registrato)</p>}
-        {!!r.special?.length && <p className="text-xs text-gray-500">Esigenze: {r.special.map(specialLabel).join(', ')}</p>}
+        {r.minore && <p className="text-xs text-amber-700">{t('driver.client.minorRecorded')}</p>}
+        {!!r.special?.length && <p className="text-xs text-gray-500">{t('driver.client.needsV', { v: r.special.map(specialLabel).join(', ') })}</p>}
         {r.note && <p className="text-sm text-gray-600 italic">“{r.note}”</p>}
         <p className="text-sm">
           {typeof r.prezzo_finale === 'number' ? (
             <>
-              <span className="text-gray-500">{isTaxi ? 'Tassametro: ' : 'Prezzo: '}</span>
+              <span className="text-gray-500">{isTaxi ? t('driver.client.meter') : t('driver.client.price')}</span>
               <strong>{eur(r.prezzo_finale)}</strong>
             </>
           ) : isTaxi ? (
             <>
-              <span className="text-gray-500">Stima: </span>
+              <span className="text-gray-500">{t('driver.client.estimateColon')}</span>
               <strong>{eur(r.taxi_estimate)}</strong>
-              <span className="text-xs text-gray-500"> — l’importo finale lo decide il tassametro</span>
+              <span className="text-xs text-gray-500">{t('driver.client.meterDecides')}</span>
             </>
           ) : null}
-          {held && bloccato > 0 && <span className="text-xs text-gray-500"> · bloccati in garanzia {eur(bloccato)}</span>}
+          {held && bloccato > 0 && <span className="text-xs text-gray-500">{t('driver.client.heldV', { price: eur(bloccato) })}</span>}
         </p>
       </div>
 
       {error && (
         <p className="text-sm text-red-600">
           {error}
-          {(error.includes('carta') || error.includes('Pagamenti')) && (
+          {error === apiErrorText('driver', 'client_payment_method_missing') && (
             <>
               {' '}
               <Link href="/client/pagamenti" className="underline">
-                Vai a Pagamenti
+                {t('req.goToPayments')}
               </Link>
             </>
           )}
@@ -207,9 +219,9 @@ export default function DriverDetailPage() {
       {STATI_APERTI.includes(stato) && !r.proposte?.length && (
         <div className="card text-sm text-gray-600">
           {r.provider_invitati?.length
-            ? `Richiesta inviata a ${r.provider_invitati.length} driver in zona. Riceverai una notifica quando arriva una proposta.`
-            : 'Al momento nessun driver compatibile in zona: la richiesta resta visibile a JOBBY, che può assegnarne uno.'}
-          {r.scade_at && <span className="block text-xs text-gray-400 mt-1">Proposte aperte fino a {quando(r.scade_at)}</span>}
+            ? t('driver.client.sentTo', { n: r.provider_invitati.length })
+            : t('driver.client.noneCompatible')}
+          {r.scade_at && <span className="block text-xs text-gray-400 mt-1">{t('driver.client.openUntil', { v: quando(r.scade_at) })}</span>}
         </div>
       )}
 
@@ -217,26 +229,26 @@ export default function DriverDetailPage() {
         <>
           {needsCard && <PaymentMethodCard compact />}
           <div className="card space-y-3">
-            <p className="font-semibold">Proposte ricevute</p>
+            <p className="font-semibold">{t('req.proposals')}</p>
             <p className="text-xs text-gray-500">
               {isTaxi
-                ? 'Corsa TAXI: alla conferma non viene bloccato nulla. A fine corsa paghi l’importo del tassametro.'
-                : 'Corsa NCC: alla conferma il prezzo viene bloccato in garanzia sulla tua carta e pagato al driver a corsa conclusa.'}
+                ? t('driver.client.taxiConfirmInfo')
+                : t('driver.client.nccConfirmInfo')}
             </p>
             {r.proposte.map((p) => (
               <div key={p.provider_id} className="border rounded-lg p-3 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{p.provider_nome || 'Driver'}</p>
+                    <p className="font-medium">{p.provider_nome || t('driver.client.driver')}</p>
                     <p className="text-xs text-gray-500 space-x-2">
                       {!!p.provider_rating && <span>★ {Number(p.provider_rating).toFixed(1)}</span>}
                       {p.vehicle?.modello && <span>{p.vehicle.modello}</span>}
-                      {p.vehicle?.posti && <span>{p.vehicle.posti} posti</span>}
+                      {p.vehicle?.posti && <span>{t('driver.client.seats', { n: p.vehicle.posti })}</span>}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-bold text-jobby-navy">
-                      {p.is_estimate ? 'stima ' : ''}
+                      {p.is_estimate ? t('driver.client.estPrefix') : ''}
                       {eur(p.prezzo)}
                     </p>
                     {p.ritocco && (
@@ -252,14 +264,14 @@ export default function DriverDetailPage() {
                     act(`confirm-${p.provider_id}`, `/driver/richieste/${id}/confirm`, {
                       body: { provider_id: p.provider_id },
                       confirm: isTaxi
-                        ? `Confermare ${p.provider_nome || 'questo driver'}? Pagherai a fine corsa l’importo del tassametro (stima ${eur(p.prezzo)}).`
-                        : `Confermare ${p.provider_nome || 'questo driver'} per ${eur(p.prezzo)}? L’importo viene bloccato subito sulla tua carta.`,
+                        ? t('driver.client.confirmTaxi', { name: p.provider_nome || t('driver.client.thisDriver'), price: eur(p.prezzo) })
+                        : t('driver.client.confirmNcc', { name: p.provider_nome || t('driver.client.thisDriver'), price: eur(p.prezzo) }),
                     })
                   }
                   disabled={!!busy || (!isTaxi && needsCard)}
                   className="btn-primary text-sm"
                 >
-                  {busy === `confirm-${p.provider_id}` ? 'Conferma…' : 'Scegli e conferma'}
+                  {busy === `confirm-${p.provider_id}` ? t('req.confirming') : t('req.chooseConfirm')}
                 </button>
               </div>
             ))}
@@ -270,33 +282,33 @@ export default function DriverDetailPage() {
       {/* 2. Confermata / in corso */}
       {['confermata', 'in_corso', 'in_pagamento', 'completata', 'recensita'].includes(stato) && scelto && (
         <div className="card space-y-1 text-sm">
-          <p className="font-semibold">Il tuo driver</p>
+          <p className="font-semibold">{t('driver.client.yourDriver')}</p>
           <p>
-            {scelto.provider_nome || 'Driver'}
+            {scelto.provider_nome || t('driver.client.driver')}
             {scelto.vehicle?.modello ? ` · ${scelto.vehicle.modello}` : ''}
-            {scelto.vehicle?.targa ? ` · targa ${scelto.vehicle.targa}` : ''}
+            {scelto.vehicle?.targa ? t('driver.client.plate', { v: scelto.vehicle.targa }) : ''}
           </p>
-          {stato === 'confermata' && <p className="text-gray-500">Riceverai una notifica quando il driver parte verso di te.</p>}
+          {stato === 'confermata' && <p className="text-gray-500">{t('driver.client.notifyDeparture')}</p>}
         </div>
       )}
 
       {stato === 'in_corso' && (
         <div className="card space-y-2">
-          <p className="font-semibold">Corsa in corso</p>
+          <p className="font-semibold">{t('driver.client.rideInProgress')}</p>
           {r.tracking?.lat != null && r.tracking?.lng != null ? (
             <>
               <iframe
                 key={`${r.tracking.lat},${r.tracking.lng}`}
-                title="Posizione del driver"
+                title={t('driver.client.driverPosition')}
                 src={mapUrl(r.tracking.lat, r.tracking.lng)}
                 className="h-64 w-full rounded border-0"
               />
               <p className="text-xs text-gray-500">
-                Posizione del driver aggiornata {secondsAgo(r.tracking.updated_at)}. La pagina si aggiorna da sola.
+                {t('driver.client.positionUpdated', { ago: secondsAgo(r.tracking.updated_at) })}
               </p>
             </>
           ) : (
-            <p className="text-sm text-gray-500">Il driver è partito: la posizione comparirà appena il telefono la invia.</p>
+            <p className="text-sm text-gray-500">{t('driver.client.positionSoon')}</p>
           )}
         </div>
       )}
@@ -304,8 +316,8 @@ export default function DriverDetailPage() {
       {/* Extra */}
       {extraPending.length > 0 && (
         <div className="card space-y-3 border border-amber-200">
-          <p className="font-semibold">Extra da approvare</p>
-          <p className="text-xs text-gray-500">Se approvi, l’importo viene bloccato subito sulla tua carta e pagato al driver a fine corsa.</p>
+          <p className="font-semibold">{t('driver.client.extrasToApprove')}</p>
+          <p className="text-xs text-gray-500">{t('driver.client.extrasHold')}</p>
           {extraPending.map((e) => (
             <div key={e.extra_id} className="flex flex-wrap items-center justify-between gap-2 border rounded-lg p-3">
               <div>
@@ -321,11 +333,11 @@ export default function DriverDetailPage() {
                   onClick={() =>
                     act(`rej-${e.extra_id}`, `/driver/richieste/${id}/extra/approve`, {
                       body: { extra_id: e.extra_id, approve: false },
-                      confirm: 'Rifiutare questo extra?',
+                      confirm: t('driver.client.confirmRejectExtra'),
                     })
                   }
                 >
-                  Rifiuta
+                  {t('req.reject')}
                 </button>
                 <button
                   className="btn-primary text-sm"
@@ -333,11 +345,11 @@ export default function DriverDetailPage() {
                   onClick={() =>
                     act(`ok-${e.extra_id}`, `/driver/richieste/${id}/extra/approve`, {
                       body: { extra_id: e.extra_id, approve: true },
-                      confirm: `Approvare ${eur(e.importo)} per ${EXTRA_LABEL[e.tipo] ?? e.tipo}? L’importo viene bloccato subito.`,
+                      confirm: t('driver.client.confirmApproveExtra', { price: eur(e.importo), label: EXTRA_LABEL[e.tipo] ?? e.tipo }),
                     })
                   }
                 >
-                  {busy === `ok-${e.extra_id}` ? 'Approvo…' : 'Approva'}
+                  {busy === `ok-${e.extra_id}` ? t('driver.client.approving') : t('req.approve')}
                 </button>
               </div>
             </div>
@@ -347,10 +359,10 @@ export default function DriverDetailPage() {
       )}
       {extraDone.length > 0 && (
         <div className="card text-sm space-y-1">
-          <p className="font-semibold">Extra</p>
+          <p className="font-semibold">{t('driver.client.extras')}</p>
           {extraDone.map((e) => (
             <p key={e.extra_id} className="text-gray-600">
-              {EXTRA_LABEL[e.tipo] ?? e.tipo} · {eur(e.importo)} — {e.stato}
+              {EXTRA_LABEL[e.tipo] ?? e.tipo} · {eur(e.importo)} — {e.stato === 'approvato' || e.stato === 'rifiutato' ? t(`driver.extra.${e.stato}`) : e.stato}
             </p>
           ))}
         </div>
@@ -359,9 +371,9 @@ export default function DriverDetailPage() {
       {/* 3. TAXI: pagamento del tassametro */}
       {stato === 'in_pagamento' && isTaxi && (
         <div className="card space-y-2 border border-jobby-accent">
-          <p className="font-semibold">Corsa terminata</p>
+          <p className="font-semibold">{t('driver.client.rideEnded')}</p>
           <p className="text-sm">
-            Importo del tassametro: <strong>{eur(r.taxi_meter_finale ?? r.prezzo_finale)}</strong>
+            {t('driver.client.meterAmount')} <strong>{eur(r.taxi_meter_finale ?? r.prezzo_finale)}</strong>
           </p>
           {needsCard && <PaymentMethodCard compact />}
           <button
@@ -369,12 +381,12 @@ export default function DriverDetailPage() {
             disabled={!!busy || needsCard}
             onClick={async () => {
               const out = await act('pay', `/driver/richieste/${id}/pay`, {
-                confirm: `Pagare ${eur(r.taxi_meter_finale ?? r.prezzo_finale)} con la carta salvata?`,
+                confirm: t('driver.client.confirmPay', { price: eur(r.taxi_meter_finale ?? r.prezzo_finale) }),
               })
-              if (out) setNotice('Pagamento completato. Grazie!')
+              if (out) setNotice(t('driver.client.paid'))
             }}
           >
-            {busy === 'pay' ? 'Pagamento…' : `Paga ${eur(r.taxi_meter_finale ?? r.prezzo_finale)}`}
+            {busy === 'pay' ? t('driver.client.paying') : t('driver.client.pay', { price: eur(r.taxi_meter_finale ?? r.prezzo_finale) })}
           </button>
         </div>
       )}
@@ -382,18 +394,18 @@ export default function DriverDetailPage() {
       {/* 4. Completata / recensione */}
       {stato === 'completata' && r.noshow && (
         <div className="card text-sm text-amber-800 bg-amber-50">
-          Il driver ha segnalato che il passeggero non si è presentato: la corsa è stata chiusa con addebito.
+          {t('driver.client.noshow')}
         </div>
       )}
       {stato === 'completata' && !r.recensione && (
         <div className="card space-y-3">
-          <p className="font-semibold">Com’è andata la corsa?</p>
+          <p className="font-semibold">{t('driver.client.howWasRide')}</p>
           <Stars value={rating} onChange={setRating} />
           <textarea
             className="input min-h-[72px]"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Un commento per il driver (facoltativo)"
+            placeholder={t('driver.client.commentPh')}
             maxLength={500}
           />
           <button
@@ -401,13 +413,13 @@ export default function DriverDetailPage() {
             disabled={!!busy}
             onClick={() => act('review', `/driver/richieste/${id}/review`, { body: { rating, comment: comment.trim() } })}
           >
-            {busy === 'review' ? 'Invio…' : 'Invia recensione'}
+            {busy === 'review' ? t('req.sending') : t('req.sendReview')}
           </button>
         </div>
       )}
       {r.recensione && (
         <div className="card space-y-1">
-          <p className="font-semibold">La tua recensione</p>
+          <p className="font-semibold">{t('req.yourReview')}</p>
           <Stars value={r.recensione.rating} size="text-lg" />
           {r.recensione.comment && <p className="text-sm text-gray-600 italic">“{r.recensione.comment}”</p>}
         </div>
@@ -415,16 +427,16 @@ export default function DriverDetailPage() {
 
       {stato === 'annullata' && (
         <div className="card text-sm text-gray-600">
-          Corsa annullata.
+          {t('driver.client.cancelled')}
           {r.cancellazione && (r.pagamento?.stato ?? 'none') !== 'none' && (
-            <span> Rimborso applicato: {r.cancellazione.refund_pct}% dell’importo bloccato.</span>
+            <span>{t('driver.client.refundApplied', { pct: r.cancellazione.refund_pct })}</span>
           )}
         </div>
       )}
 
       {canCancel && (
         <button onClick={cancel} disabled={!!busy} className="text-sm text-red-600 underline disabled:opacity-50">
-          {busy === 'cancel' ? 'Annullamento…' : 'Annulla la corsa'}
+          {busy === 'cancel' ? t('req.cancelling') : t('driver.client.cancelRide')}
         </button>
       )}
     </div>

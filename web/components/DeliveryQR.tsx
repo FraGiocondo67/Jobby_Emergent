@@ -8,6 +8,8 @@
  */
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { useT } from '@/lib/LanguageContext'
+import { localeTag } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { QR_PREFIX, errorMessage, formatCode } from '@/lib/pulizie'
 
@@ -19,6 +21,7 @@ interface Conf {
 }
 
 export default function DeliveryQR({ refId, onReleased }: { refId: string; onReleased: () => void }) {
+  const t = useT()
   const [conf, setConf] = useState<Conf | null>(null)
   const [qr, setQr] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -54,27 +57,23 @@ export default function DeliveryQR({ refId, onReleased }: { refId: string; onRel
 
   return (
     <div className="card space-y-3 text-center border-2 border-jobby-accent/30">
-      <p className="font-semibold">Conferma fine lavoro</p>
-      <p className="text-sm text-gray-600">
-        Mostra questo QR al professionista, oppure dettagli il codice. Il pagamento si libera solo dopo la sua
-        conferma.
-      </p>
+      <p className="font-semibold">{t('ui.qr.title')}</p>
+      <p className="text-sm text-gray-600">{t('ui.qr.show')}</p>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {!conf && !error && <p className="text-gray-400">Caricamento…</p>}
+      {!conf && !error && <p className="text-gray-400">{t('common.loading')}</p>}
       {qr && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} alt="QR di conferma fine lavoro" width={240} height={240} className="mx-auto" />
+        <img src={qr} alt={t('ui.qr.alt')} width={240} height={240} className="mx-auto" />
       )}
       {conf && (
         <div>
-          <p className="text-xs text-gray-500">Codice</p>
+          <p className="text-xs text-gray-500">{t('ui.qr.code')}</p>
           <p className="text-3xl font-bold tracking-widest text-jobby-navy" aria-live="polite">
             {formatCode(conf.code)}
           </p>
           {conf.deadline && (
             <p className="text-xs text-gray-400 mt-2">
-              Senza conferma, il pagamento si libera automaticamente il{' '}
-              {new Date(conf.deadline).toLocaleString('it-IT')}.
+              {t('ui.qr.autoRelease', { date: new Date(conf.deadline).toLocaleString(localeTag()) })}
             </p>
           )}
         </div>

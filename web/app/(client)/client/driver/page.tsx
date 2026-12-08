@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { DriverRichiesta, errorMessage, eur, quando, statoLabel } from '@/lib/driver'
+import { useT } from '@/lib/LanguageContext'
 
 export default function DriverListPage() {
+  const t = useT()
   const [items, setItems] = useState<DriverRichiesta[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,15 +26,15 @@ export default function DriverListPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-jobby-navy">Driver — le tue corse</h1>
+        <h1 className="text-xl font-bold text-jobby-navy">{t('driver.client.listTitle')}</h1>
         <Link href="/client/driver/new" className="btn-primary text-sm">
-          + Nuova corsa
+          {t('driver.client.newRide')}
         </Link>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {items === null && !error && <p className="text-gray-400">Caricamento…</p>}
-      {items?.length === 0 && <p className="text-gray-500">Non hai ancora prenotato nessuna corsa.</p>}
+      {items === null && !error && <p className="text-gray-400">{t('common.loading')}</p>}
+      {items?.length === 0 && <p className="text-gray-500">{t('driver.client.noRides')}</p>}
 
       <div className="space-y-3">
         {items?.map((r) => (
@@ -54,7 +56,7 @@ export default function DriverListPage() {
               {typeof r.prezzo_finale === 'number' ? (
                 <p className="text-xs text-gray-500">{eur(r.prezzo_finale)}</p>
               ) : r.tipo === 'taxi' && r.taxi_estimate != null ? (
-                <p className="text-xs text-gray-500">stima {eur(r.taxi_estimate)}</p>
+                <p className="text-xs text-gray-500">{t('driver.client.estimateShort', { price: eur(r.taxi_estimate) })}</p>
               ) : null}
             </div>
           </Link>

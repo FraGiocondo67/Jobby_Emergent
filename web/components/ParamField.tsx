@@ -1,5 +1,7 @@
 'use client'
 
+import { loc, tt } from '@/lib/i18n'
+
 /** Un parametro del form Artigiani (GET /artigiani/config → parametri[mestiere]). */
 import type { ParamDef } from '@/lib/artigiani'
 
@@ -30,7 +32,7 @@ export default function ParamField({
 }) {
   const label = (
     <p className="block text-sm font-medium">
-      {def.label.it}
+      {loc(def.label)}
       {def.required && <span className="text-jobby-accent"> *</span>}
     </p>
   )
@@ -44,7 +46,7 @@ export default function ParamField({
         <div className="flex flex-wrap gap-2">
           {def.options?.map((o) => (
             <Chip key={o.id} on={v.categoria === o.id} onClick={() => onChange({ categoria: o.id, elemento: '' })}>
-              {o.label.it}
+              {loc(o.label)}
             </Chip>
           ))}
         </div>
@@ -52,7 +54,7 @@ export default function ParamField({
           <div className="flex flex-wrap gap-2 pl-3 border-l-2 border-gray-100">
             {cat.sub.map((s) => (
               <Chip key={s.id} on={v.elemento === s.id} onClick={() => onChange({ ...v, elemento: s.id })}>
-                {s.label.it}
+                {loc(s.label)}
               </Chip>
             ))}
           </div>
@@ -70,14 +72,14 @@ export default function ParamField({
         <div className="flex flex-wrap gap-2">
           {def.options?.map((o) => (
             <Chip key={o.id} on={v.id === o.id} onClick={() => onChange(o.needs_text ? { id: o.id, text: '' } : { id: o.id })}>
-              {o.label.it}
+              {loc(o.label)}
             </Chip>
           ))}
         </div>
         {sel?.needs_text && (
           <input
             className="input"
-            placeholder="Specifica"
+            placeholder={tt('ui.param.specify')}
             value={v.text ?? ''}
             onChange={(e) => onChange({ ...v, text: e.target.value })}
           />

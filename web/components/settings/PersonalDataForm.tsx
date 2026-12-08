@@ -13,6 +13,7 @@
 import { useState } from 'react'
 import { api, ApiError } from '@/lib/api'
 import { useAuth, type JobbyUser } from '@/lib/AuthContext'
+import { useT } from '@/lib/LanguageContext'
 import AddressField, { addressCoords, type AddressValue } from '@/components/AddressField'
 
 type Mode = 'client' | 'provider'
@@ -51,6 +52,7 @@ function initial(user: JobbyUser, mode: Mode) {
 
 export default function PersonalDataForm({ mode }: { mode: Mode }) {
   const { user, refresh } = useAuth()
+  const t = useT()
   const [init] = useState(() => initial(user!, mode))
   const [fullName, setFullName] = useState(init.fullName)
   const [phone, setPhone] = useState(init.phone)
@@ -67,9 +69,9 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
   async function save(e: React.FormEvent) {
     e.preventDefault()
     setMsg(null)
-    if (!fullName.trim()) return setMsg({ ok: false, text: 'Il nome non può essere vuoto.' })
+    if (!fullName.trim()) return setMsg({ ok: false, text: t('ui.settings.nameRequired') })
     if (mode === 'provider' && !phone.trim())
-      return setMsg({ ok: false, text: 'Il telefono è obbligatorio per i fornitori.' })
+      return setMsg({ ok: false, text: t('ui.settings.phoneRequired') })
 
     const body: Record<string, unknown> = {
       full_name: fullName.trim(),
@@ -80,7 +82,7 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
     const addrText = address.text.trim()
     if (addrText !== init.address.trim() && addrText) {
       const coords = addressCoords(address)
-      if (!coords) return setMsg({ ok: false, text: 'Hai cambiato indirizzo: premi "Verifica indirizzo" prima di salvare.' })
+      if (!coords) return setMsg({ ok: false, text: t('ui.settings.verifyAddress') })
       body.address = address.text
       body.lat = coords.lat
       body.lng = coords.lng
@@ -92,7 +94,7 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
       body.bio = bio.trim()
       if (hourlyRate.trim()) {
         const rate = Number(hourlyRate.replace(',', '.'))
-        if (!Number.isFinite(rate) || rate < 0) return setMsg({ ok: false, text: 'Tariffa oraria non valida.' })
+        if (!Number.isFinite(rate) || rate < 0) return setMsg({ ok: false, text: t('ui.settings.invalidRate') })
         body.hourly_rate = Math.round(rate * 100) / 100
       }
     }
@@ -101,9 +103,9 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
     try {
       await api('/profile', { method: 'PATCH', body })
       await refresh()
-      setMsg({ ok: true, text: 'Dati salvati.' })
+      setMsg({ ok: true, text: t('ui.settings.saved') })
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof ApiError ? err.message : 'Salvataggio non riuscito. Riprova.' })
+      setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('ui.settings.saveFailed') })
     } finally {
       setBusy(false)
     }
@@ -111,14 +113,14 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
 
   return (
     <form onSubmit={save} noValidate className="card space-y-4">
-      <h2 className="font-semibold text-jobby-navy">Dati personali</h2>
+      <h2 className="font-semibold text-jobby-navy">{t('ui.settings.personal')}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-sm font-medium">Nome e cognome</label>
+          <label className="block text-sm font-medium">{t('ui.settings.fullName')}</label>
           <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" />
         </div>
         <div>
-          <label className="block text-sm font-medium">Telefono</label>
+          <label className="block text-sm font-medium">{t('ui.settings.phone')}</label>
           <input
             className="input"
             type="tel"
@@ -131,19 +133,17 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
       </div>
 
       <div>
-        <AddressField value={address} onChange={setAddress} label={mode === 'client' ? 'Indirizzo' : 'Indirizzo / zona di lavoro'} />
+        <AddressField value={address} onChange={setAddress} label={mode === 'client' ? t('ui.address.label') : t('ui.settings.addressProvider')} />
         <p className="mt-1 text-xs text-gray-500">
-          {mode === 'provider'
-            ? 'La posizione verificata è il punto da cui calcoliamo il tuo raggio operativo.'
-            : 'Usato come punto di partenza per cercare i professionisti vicino a te.'}
-          {isBoth && ' L’indirizzo vale sia per il profilo cliente sia per quello fornitore.'}
+          {mode === 'provider' ? t('ui.settings.addressHintProvider') : t('ui.settings.addressHintClient')}
+          {isBoth && t('ui.settings.addressShared')}
         </p>
       </div>
 
       {mode === 'client' && (
         <div>
           <label className="block text-sm font-medium">
-            Raggio di ricerca: <span className="text-jobby-accent font-semibold">{radius} km</span>
+            {t('ui.settings.radius')} <span className="text-jobby-accent font-semibold">{radius} km</span>
           </label>
           <input
             type="range"
@@ -160,43 +160,43 @@ export default function PersonalDataForm({ mode }: { mode: Mode }) {
       {mode === 'provider' && (
         <>
           <div>
-            <label className="block text-sm font-medium">Presentazione</label>
+            <label className="block text-sm font-medium">{t('ui.settings.bio')}</label>
             <textarea
               className="input min-h-[96px]"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={1000}
-              placeholder="Racconta in poche righe la tua esperienza: la vedono i clienti."
+              placeholder={t('ui.settings.bioPlaceholder')}
             />
           </div>
           <div className="sm:w-1/2">
-            <label className="block text-sm font-medium">Tariffa oraria indicativa (€)</label>
+            <label className="block text-sm font-medium">{t('ui.settings.hourlyRate')}</label>
             <input
               className="input"
               inputMode="decimal"
               value={hourlyRate}
               onChange={(e) => setHourlyRate(e.target.value)}
-              placeholder="es. 15"
+              placeholder={t('ui.settings.exampleRate')}
             />
-            <p className="mt-1 text-xs text-gray-500">Mostrata solo dove non c&apos;è un listino specifico del servizio.</p>
+            <p className="mt-1 text-xs text-gray-500">{t('ui.settings.hourlyRateHint')}</p>
           </div>
         </>
       )}
 
       <div>
-        <label className="block text-sm font-medium">Preferenze e note</label>
+        <label className="block text-sm font-medium">{t('ui.settings.preferences')}</label>
         <textarea
           className="input min-h-[72px]"
           value={preferences}
           onChange={(e) => setPreferences(e.target.value)}
           maxLength={500}
-          placeholder={mode === 'client' ? 'es. citofono, animali in casa, orari preferiti' : 'es. disponibilità, note per i clienti'}
+          placeholder={mode === 'client' ? t('ui.settings.prefClient') : t('ui.settings.prefProvider')}
         />
       </div>
 
       {msg && <p className={`text-sm ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.text}</p>}
       <button type="submit" disabled={busy} className="btn-primary text-sm">
-        {busy ? 'Salvataggio…' : 'Salva dati'}
+        {busy ? t('ui.settings.saving') : t('ui.settings.save')}
       </button>
     </form>
   )

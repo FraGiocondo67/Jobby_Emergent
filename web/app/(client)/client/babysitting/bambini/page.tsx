@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { Child, ChildInput, errorMessage, etaLabel } from '@/lib/babysitting'
+import { useT } from '@/lib/LanguageContext'
 
 const EMPTY: ChildInput = { nome: '', eta_mesi: 36, sesso: '', abitudini: '', allergie: '', note: '', consenso: false }
 const MIN_MESI = 12
@@ -14,6 +15,7 @@ const MIN_MESI = 12
  * solo fascia d'età e un eventuale flag "allergia".
  */
 export default function BambiniPage() {
+  const t = useT()
   const [items, setItems] = useState<Child[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
@@ -77,7 +79,7 @@ export default function BambiniPage() {
   }
 
   async function remove(c: Child) {
-    if (!confirm(`Eliminare la scheda di ${c.nome}?`)) return
+    if (!confirm(t('babysitting.client.confirmRemove', { name: c.nome }))) return
     setError(null)
     try {
       await api(`/babysitting/children/${c.card_id}`, { method: 'DELETE' })
@@ -90,35 +92,35 @@ export default function BambiniPage() {
   return (
     <div className="space-y-4">
       <Link href="/client/babysitting" className="text-sm text-gray-500 hover:underline">
-        ← Babysitting
+        {t('babysitting.client.back')}
       </Link>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-jobby-navy">I miei bambini</h1>
+        <h1 className="text-xl font-bold text-jobby-navy">{t('babysitting.client.childrenTitle')}</h1>
         {editing === null && (
           <button onClick={() => open()} className="btn-primary text-sm">
-            + Aggiungi
+            {t('babysitting.client.add')}
           </button>
         )}
       </div>
       <p className="text-sm text-gray-500">
-        La babysitter vede nome, abitudini e allergie solo dopo che l’hai confermata. Prima vede solo la fascia d’età.
+        {t('babysitting.client.childrenPrivacy')}
       </p>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {editing !== null && (
         <form onSubmit={save} className="card space-y-3">
-          <p className="font-semibold">{editing === 'new' ? 'Nuova scheda' : 'Modifica scheda'}</p>
+          <p className="font-semibold">{editing === 'new' ? t('babysitting.client.newCard') : t('babysitting.client.editCard')}</p>
           <input
             className="input"
-            placeholder="Nome"
+            placeholder={t('babysitting.client.name')}
             value={form.nome}
             onChange={(e) => setForm({ ...form, nome: e.target.value })}
             required
           />
           <div className="grid grid-cols-3 gap-2 items-end">
             <label className="text-sm">
-              Anni
+              {t('babysitting.client.yearsL')}
               <input
                 className="input mt-1"
                 type="number"
@@ -129,7 +131,7 @@ export default function BambiniPage() {
               />
             </label>
             <label className="text-sm">
-              Mesi
+              {t('babysitting.client.monthsL')}
               <input
                 className="input mt-1"
                 type="number"
@@ -140,37 +142,37 @@ export default function BambiniPage() {
               />
             </label>
             <label className="text-sm">
-              Sesso
+              {t('babysitting.client.sex')}
               <select className="input mt-1" value={form.sesso} onChange={(e) => setForm({ ...form, sesso: e.target.value })}>
                 <option value="">—</option>
-                <option value="F">Femmina</option>
-                <option value="M">Maschio</option>
+                <option value="F">{t('babysitting.client.female')}</option>
+                <option value="M">{t('babysitting.client.male')}</option>
               </select>
             </label>
           </div>
           {etaMesi < MIN_MESI && (
             <p className="text-xs text-amber-700">
-              Il servizio non è ancora disponibile sotto i 12 mesi: potrai salvare la scheda ma non usarla in una richiesta.
+              {t('babysitting.client.under12')}
             </p>
           )}
           <textarea
             className="input"
             rows={2}
-            placeholder="Abitudini (sonno, pasti, giochi preferiti…)"
+            placeholder={t('babysitting.client.habitsPh')}
             value={form.abitudini}
             onChange={(e) => setForm({ ...form, abitudini: e.target.value })}
           />
           <textarea
             className="input"
             rows={2}
-            placeholder="Allergie o intolleranze"
+            placeholder={t('babysitting.client.allergiesPh')}
             value={form.allergie}
             onChange={(e) => setForm({ ...form, allergie: e.target.value })}
           />
           <textarea
             className="input"
             rows={2}
-            placeholder="Altre note per la babysitter"
+            placeholder={t('babysitting.client.notesPh')}
             value={form.note}
             onChange={(e) => setForm({ ...form, note: e.target.value })}
           />
@@ -181,25 +183,22 @@ export default function BambiniPage() {
               checked={form.consenso}
               onChange={(e) => setForm({ ...form, consenso: e.target.checked })}
             />
-            <span>
-              Sono il genitore o tutore e acconsento al trattamento di questi dati, condivisi solo con la babysitter che
-              confermo.
-            </span>
+            <span>{t('babysitting.client.consent')}</span>
           </label>
           <div className="flex gap-2">
             <button type="submit" disabled={busy || !form.consenso || !form.nome.trim()} className="btn-primary text-sm">
-              {busy ? 'Salvataggio…' : 'Salva'}
+              {busy ? t('babysitting.client.saving') : t('babysitting.client.save')}
             </button>
             <button type="button" onClick={() => setEditing(null)} className="text-sm text-gray-500 px-3">
-              Annulla
+              {t('babysitting.client.cancel')}
             </button>
           </div>
         </form>
       )}
 
-      {items === null && !error && <p className="text-gray-400">Caricamento…</p>}
+      {items === null && !error && <p className="text-gray-400">{t('common.loading')}</p>}
       {items?.length === 0 && editing === null && (
-        <p className="text-gray-500">Nessuna scheda. Aggiungi almeno un bambino per poter chiedere una babysitter.</p>
+        <p className="text-gray-500">{t('babysitting.client.noCards')}</p>
       )}
       {items?.map((c) => (
         <div key={c.card_id} className="card flex items-start justify-between gap-3">
@@ -207,15 +206,15 @@ export default function BambiniPage() {
             <p className="font-semibold">
               {c.nome} <span className="text-sm font-normal text-gray-500">· {etaLabel(c.eta_mesi)}</span>
             </p>
-            {c.allergie && <p className="text-xs text-red-700">Allergie: {c.allergie}</p>}
+            {c.allergie && <p className="text-xs text-red-700">{t('babysitting.summary.allergies', { v: c.allergie })}</p>}
             {c.abitudini && <p className="text-xs text-gray-500">{c.abitudini}</p>}
           </div>
           <div className="flex gap-3 text-sm shrink-0">
             <button onClick={() => open(c)} className="text-jobby-accent">
-              Modifica
+              {t('babysitting.client.edit')}
             </button>
             <button onClick={() => remove(c)} className="text-gray-400 hover:text-red-600">
-              Elimina
+              {t('babysitting.client.remove')}
             </button>
           </div>
         </div>

@@ -6,10 +6,13 @@ import { api } from '@/lib/api'
 import { RichiestaDetail, errorMessage, statoLabel } from '@/lib/pulizie'
 import DeliveryQR from '@/components/DeliveryQR'
 import Stars from '@/components/Stars'
+import { useT } from '@/lib/LanguageContext'
+import { localeTag } from '@/lib/i18n'
 
 export default function PulizieDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
+  const t = useT()
   const [r, setR] = useState<RichiestaDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +34,7 @@ export default function PulizieDetailPage() {
   }, [load])
 
   async function handleCancel() {
-    if (!confirm('Annullare questa richiesta?')) return
+    if (!confirm(t('req.confirmCancel'))) return
     setBusy(true)
     try {
       await api(`/pulizie/richieste/${id}/cancel`, { method: 'POST' })
@@ -43,7 +46,7 @@ export default function PulizieDetailPage() {
   }
 
   async function handleConfirm(providerId: string) {
-    if (!confirm('Confermare questo professionista? Il pagamento verrà bloccato in garanzia fino a fine lavoro.')) return
+    if (!confirm(t('pulizie.client.confirmPro'))) return
     setConfirmingId(providerId)
     setError(null)
     try {
@@ -71,34 +74,34 @@ export default function PulizieDetailPage() {
   }
 
   if (loadError) return <p className="text-sm text-red-600">{loadError}</p>
-  if (!r) return <p className="text-gray-400">Caricamento…</p>
+  if (!r) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const stato = r.stato ?? ''
   const canCancel = !!stato && !['completata', 'recensita', 'annullata'].includes(stato) && !r.conferma_pending
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-jobby-navy">Richiesta Pulizie</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('pulizie.client.detailTitle')}</h1>
 
       <div className="card space-y-2">
         <p>
-          <span className="text-gray-500">Indirizzo:</span> {r.indirizzo || '—'}
+          <span className="text-gray-500">{t('req.address')}:</span> {r.indirizzo || '—'}
         </p>
         <p>
-          <span className="text-gray-500">Data/ora:</span>{' '}
-          {r.data_ora ? new Date(r.data_ora).toLocaleString('it-IT') : '—'}
+          <span className="text-gray-500">{t('req.dateTimeShort')}:</span>{' '}
+          {r.data_ora ? new Date(r.data_ora).toLocaleString(localeTag()) : '—'}
         </p>
         <p>
-          <span className="text-gray-500">Stato:</span> {statoLabel(stato, r.conferma_pending)}
+          <span className="text-gray-500">{t('req.status')}:</span> {statoLabel(stato, r.conferma_pending)}
         </p>
         {typeof r.prezzo_finale === 'number' && (
           <p>
-            <span className="text-gray-500">Prezzo concordato:</span> €{r.prezzo_finale.toFixed(2)}
+            <span className="text-gray-500">{t('req.agreedPrice')}:</span> €{r.prezzo_finale.toFixed(2)}
           </p>
         )}
         {r.note && (
           <p>
-            <span className="text-gray-500">Note:</span> {r.note}
+            <span className="text-gray-500">{t('req.notes')}:</span> {r.note}
           </p>
         )}
       </div>
@@ -107,7 +110,7 @@ export default function PulizieDetailPage() {
 
       {!!r.proposte?.length && !r.provider_scelto && (
         <div className="card space-y-2">
-          <p className="font-semibold">Proposte ricevute</p>
+          <p className="font-semibold">{t('req.proposals')}</p>
           {r.proposte.map((p) => (
             <div key={p.provider_id} className="flex items-center justify-between border-b last:border-0 py-2">
               <span>{p.provider_nome || p.provider_id}</span>
@@ -118,7 +121,7 @@ export default function PulizieDetailPage() {
                   disabled={confirmingId === p.provider_id}
                   className="btn-primary text-xs"
                 >
-                  {confirmingId === p.provider_id ? 'Conferma…' : 'Conferma'}
+                  {confirmingId === p.provider_id ? t('req.confirming') : t('req.confirm')}
                 </button>
               </div>
             </div>
@@ -127,31 +130,27 @@ export default function PulizieDetailPage() {
       )}
 
       {stato === 'confermata' && (
-        <div className="card text-sm text-gray-600">
-          Professionista confermato. Quando arriva, sarà lui ad avviare il lavoro dalla sua area.
-        </div>
+        <div className="card text-sm text-gray-600">{t('pulizie.client.confirmedInfo')}</div>
       )}
       {stato === 'in_corso' && !r.conferma_pending && (
-        <div className="card text-sm text-gray-600">
-          Lavoro in corso. A fine lavoro qui comparirà il QR da mostrare al professionista.
-        </div>
+        <div className="card text-sm text-gray-600">{t('pulizie.client.inProgressInfo')}</div>
       )}
 
       {r.conferma_pending && <DeliveryQR refId={id} onReleased={load} />}
 
       {stato === 'completata' && (
         <form onSubmit={handleReview} className="card space-y-3">
-          <p className="font-semibold">Com’è andata? Lascia una recensione</p>
+          <p className="font-semibold">{t('req.reviewTitle')}</p>
           <Stars value={rating} onChange={setRating} />
           <textarea
             className="input min-h-[80px]"
-            placeholder="Commento (facoltativo)"
+            placeholder={t('req.commentOptional')}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             maxLength={1000}
           />
           <button type="submit" disabled={busy} className="btn-primary text-sm">
-            {busy ? 'Invio…' : 'Invia recensione'}
+            {busy ? t('req.sending') : t('req.sendReview')}
           </button>
         </form>
       )}
@@ -160,7 +159,7 @@ export default function PulizieDetailPage() {
 
       {canCancel && (
         <button onClick={handleCancel} disabled={busy} className="text-sm text-red-600 underline">
-          Annulla richiesta
+          {t('req.cancelRequest')}
         </button>
       )}
     </div>
@@ -168,14 +167,15 @@ export default function PulizieDetailPage() {
 }
 
 function ReviewCard({ recensione }: { recensione: NonNullable<RichiestaDetail['recensione']> }) {
+  const t = useT()
   return (
     <div className="card space-y-2">
-      <p className="font-semibold">La tua recensione</p>
+      <p className="font-semibold">{t('req.yourReview')}</p>
       <Stars value={recensione.rating} size="text-xl" />
       {recensione.comment && <p className="text-sm text-gray-700">{recensione.comment}</p>}
       {recensione.reply && (
         <div className="border-l-4 border-jobby-accent/40 pl-3 mt-2">
-          <p className="text-xs text-gray-500">Risposta del professionista</p>
+          <p className="text-xs text-gray-500">{t('req.proReply')}</p>
           <p className="text-sm text-gray-700">{recensione.reply}</p>
         </div>
       )}
