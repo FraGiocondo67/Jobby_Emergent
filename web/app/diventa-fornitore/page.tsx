@@ -109,7 +109,14 @@ function DiventaFornitore() {
         },
       })
       await refresh()
-      router.replace('/provider')
+      // Chi non ha ancora inviato i documenti prosegue con la verifica
+      // (/diventa-fornitore/documenti): senza, resta 'pending' e non riceve
+      // richieste. Chi è già verificato o attivo torna all'area fornitore.
+      // Stato letto ora dal backend (non da `user`, che qui ha ancora lo stato
+      // di prima dell'onboarding: un cliente risulterebbe 'active').
+      const st = await api<{ onboarding_completed: boolean; provider_state: string }>('/onboarding/provider/status').catch(() => null)
+      const attivo = !!st?.provider_state?.startsWith('attivo')
+      router.replace(st && !st.onboarding_completed && !attivo ? '/diventa-fornitore/documenti' : '/provider')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Errore di rete')
       setBusy(false)
@@ -219,15 +226,15 @@ function DiventaFornitore() {
 
           {!already && (
             <p className="text-xs text-gray-500">
-              Il tuo profilo fornitore verrà esaminato dal team JOBBY. Intanto puoi già configurare listini e pagamenti
-              nell’area Fornitore.
+              Subito dopo ti chiederemo un documento d’identità per la verifica del team JOBBY: finché il profilo non è
+              approvato non ricevi richieste, ma puoi già configurare listini e pagamenti.
             </p>
           )}
 
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button type="submit" disabled={!canSubmit} className="btn-primary w-full">
-            {busy ? 'Salvataggio…' : already ? 'Salva e vai all’area Fornitore' : 'Diventa fornitore'}
+            {busy ? 'Salvataggio…' : already ? 'Salva e continua' : 'Continua'}
           </button>
         </form>
       </main>

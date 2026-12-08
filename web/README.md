@@ -104,6 +104,18 @@ contratto in `lib/babysitting.ts` (binari `persona_lf` / `piva`, NON "impresa"):
   richieste) e, per `persona_lf`, con `documents.babysitting_lf_inps_registered`
   — chiave che nessun endpoint scrive oggi (vedi nota nel commit).
 
+**Verifica documenti fornitore (08/12/2026)** — `/diventa-fornitore/documenti`,
+equivalente dell'onboarding KYC dell'app (`frontend/app/provider-onboarding.tsx`):
+profilo fiscale (`POST /onboarding/provider/profile`: tipo impresa/piva/persona_lf,
+data di nascita ≥ 18, P.IVA/CF, indirizzo, IBAN) → documenti
+(`POST /onboarding/provider/document`; casellario con `POST /babysitting/casellario`)
+→ solo Libretto Famiglia: delega firmata (`POST /onboarding/lf/delega`,
+`components/SignaturePad.tsx`) → invio (`POST /email/send-otp`, che come nell'app
+marca l'email verificata, poi `POST /onboarding/provider/submit`). Le foto sono
+ridimensionate lato client (`lib/uploads.ts`). Dopo l'invio il fornitore è nella
+coda "Provider in approvazione" di jobby-admin. Disponibilità settimanale e
+schermata commissioni dell'app non sono portate: il matching non le usa.
+
 **Registrazione fornitore e cambio ruolo (Blocco 12)** — nessuna modifica backend:
 
 - `/register`: scelta ruolo Cliente / Fornitore / Entrambi (telefono

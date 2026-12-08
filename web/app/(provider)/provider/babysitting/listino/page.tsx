@@ -81,7 +81,10 @@ export default function BsListinoPage() {
       {user?.status === 'pending' && (
         <div className="card border-2 border-amber-400 text-sm">
           Il tuo profilo fornitore è in attesa di approvazione da parte del team JOBBY: finché non è approvato non ricevi
-          richieste babysitting.
+          richieste babysitting.{' '}
+          <Link href="/diventa-fornitore/documenti" className="text-jobby-accent underline">
+            Stato della verifica
+          </Link>
         </div>
       )}
 

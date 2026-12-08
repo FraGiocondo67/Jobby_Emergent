@@ -17,8 +17,25 @@ function Tile({ href, icon, title, sub, wide = false }: { href: string; icon: st
 export default function ProviderHome() {
   const { user } = useAuth()
   const noServices = !!user && providerServices(user).length === 0
+  const docs = ((user?.provider_profile as { documents?: Record<string, unknown> } | null)?.documents ?? {}) as Record<string, unknown>
+  const pending = !!user && user.status === 'pending'
+  const submitted = !!docs.submitted_at
   return (
     <div className="space-y-8">
+      {pending && !submitted && !noServices && (
+        <Link href="/diventa-fornitore/documenti" className="card block border-2 border-jobby-accent hover:shadow-md transition-shadow">
+          <p className="font-semibold">🪪 Completa la verifica per ricevere richieste</p>
+          <p className="text-xs text-gray-500">Carica un documento d’identità e invia il profilo al team JOBBY.</p>
+        </Link>
+      )}
+      {pending && submitted && (
+        <div className="card border-2 border-amber-400">
+          <p className="font-semibold">⏳ Profilo in verifica</p>
+          <p className="text-xs text-gray-500">
+            Il team JOBBY sta esaminando i tuoi documenti (di solito 24–48 ore). Riceverai richieste appena approvato.
+          </p>
+        </div>
+      )}
       {noServices && (
         <Link href="/diventa-fornitore" className="card block border-2 border-jobby-accent hover:shadow-md transition-shadow">
           <p className="font-semibold">⚠️ Completa il tuo profilo fornitore</p>
