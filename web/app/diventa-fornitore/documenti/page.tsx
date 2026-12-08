@@ -9,6 +9,8 @@ import { fileToUpload } from '@/lib/uploads'
 import { hasProviderProfile, isProximityBusiness, providerServices } from '@/lib/onboarding'
 import AddressField, { AddressValue, EMPTY_ADDRESS, addressCoords } from '@/components/AddressField'
 import SignaturePad, { SignaturePadHandle } from '@/components/SignaturePad'
+import { useT } from '@/lib/LanguageContext'
+import { apiErrorText, loc, tt, ttFirst } from '@/lib/i18n'
 
 /**
  * Verifica fornitore su web — equivalente dell'onboarding KYC dell'app
@@ -27,10 +29,10 @@ import SignaturePad, { SignaturePadHandle } from '@/components/SignaturePad'
 type ProfileType = 'impresa' | 'piva' | 'persona_lf'
 type DocKind = 'id_front' | 'id_back' | 'selfie' | 'presentation' | 'visura' | 'casellario'
 
-const PROFILES: { id: ProfileType; icon: string; title: string; desc: string }[] = [
-  { id: 'impresa', icon: '🏢', title: 'Società / impresa', desc: 'Società con P.IVA, fattura' },
-  { id: 'piva', icon: '🧾', title: 'Partita IVA individuale', desc: 'Lavoratore autonomo con P.IVA' },
-  { id: 'persona_lf', icon: '🧍', title: 'Persona fisica', desc: 'Senza P.IVA, pagata con Libretto Famiglia (INPS)' },
+const PROFILES: { id: ProfileType; icon: string }[] = [
+  { id: 'impresa', icon: '🏢' },
+  { id: 'piva', icon: '🧾' },
+  { id: 'persona_lf', icon: '🧍' },
 ]
 
 /** kind dell'upload → chiave in profiles_provider.documents (DOC_KIND_FIELDS nel backend). */
@@ -43,35 +45,17 @@ const DOC_FIELD: Record<DocKind, string> = {
   casellario: 'casellario_doc',
 }
 
-const DOC_LABEL: Record<string, string> = {
-  id_document_front: 'Documento d’identità — fronte',
-  id_document_back: 'Documento d’identità — retro',
-  selfie_document: 'Selfie con il documento in mano',
-  presentation_photo: 'Logo o foto dell’attività',
-  visura_camerale: 'Visura camerale',
-  casellario_doc: 'Casellario giudiziale',
-}
-
-const ERRORS: Record<string, string> = {
-  minor_not_allowed: 'Per lavorare su JOBBY devi essere maggiorenne',
-  invalid_profile_type: 'Scegli il tipo di profilo',
-  invalid_document: 'Documento non valido',
-  complete_onboarding_first: 'Prima scegli i servizi che offri',
-  email_not_verified: 'Email non verificata: esci e rientra, poi riprova',
-  profile_incomplete: 'Completa prima il profilo (sezione 1)',
-  empty_signature: 'Scrivi il tuo nome e cognome',
-  missing_signature_drawing: 'Firma nel riquadro',
-}
+const docLabel = (k: string) => ttFirst([`kyc.doc.${k}`], k)
 
 function msg(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.message.startsWith('missing_documents:')) {
       const keys = err.message.split(':')[1].split(',')
-      return `Mancano: ${keys.map((k) => DOC_LABEL[k] ?? k).join(', ')}`
+      return tt('kyc.missing', { v: keys.map(docLabel).join(', ') })
     }
-    return ERRORS[err.message] ?? err.message
+    return apiErrorText('kyc', err.message)
   }
-  return err instanceof Error ? err.message : 'Errore di rete'
+  return err instanceof Error ? err.message : tt('errors.network')
 }
 
 function maxDob(): string {
@@ -83,6 +67,7 @@ function maxDob(): string {
 export default function DocumentiFornitore() {
   const { user, loading, refresh } = useAuth()
   const router = useRouter()
+  const t = useT()
   const [synced, setSynced] = useState(false)
 
   const pp = (user?.provider_profile ?? null) as {
@@ -106,7 +91,7 @@ export default function DocumentiFornitore() {
   const [iban, setIban] = useState('')
   const [bio, setBio] = useState('')
   const [condizione, setCondizione] = useState('nessuna')
-  const [condizioni, setCondizioni] = useState<{ id: string; it: string }[]>([])
+  const [condizioni, setCondizioni] = useState<{ id: string; it: string; en?: string }[]>([])
   const [editProfile, setEditProfile] = useState(false)
 
   // --- 3. delega LF
@@ -120,7 +105,7 @@ export default function DocumentiFornitore() {
 
   useEffect(() => {
     refresh().finally(() => setSynced(true))
-    api<{ condizioni: { id: string; it: string }[] }>('/onboarding/config')
+    api<{ condizioni: { id: string; it: string; en?: string }[] }>('/onboarding/config')
       .then((c) => setCondizioni(c.condizioni ?? []))
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,7 +147,7 @@ export default function DocumentiFornitore() {
   if (loading || !synced || !user || !pp) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-400">Caricamento…</p>
+        <p className="text-gray-400">{t('common.loading')}</p>
       </main>
     )
   }
@@ -238,7 +223,7 @@ export default function DocumentiFornitore() {
   function signDelega() {
     const signature = sigRef.current?.toDataUrl()
     if (!signature) {
-      setError('Firma nel riquadro')
+      setError(t('kyc.err.missing_signature_drawing'))
       return
     }
     return run('delega', async () => {
@@ -268,32 +253,31 @@ export default function DocumentiFornitore() {
     <div className="min-h-screen">
       <header className="bg-jobby-navy text-white px-6 py-4 flex items-center justify-between">
         <Link href="/provider" className="font-bold text-lg">
-          JOBBY <span className="text-white/50 font-normal text-sm">Fornitore</span>
+          JOBBY <span className="text-white/50 font-normal text-sm">{t('kyc.providerTag')}</span>
         </Link>
         <Link href="/provider" className="text-sm text-white/70 hover:text-white">
-          {submitted ? 'Area fornitore' : 'Continua più tardi'}
+          {submitted ? t('kyc.providerArea') : t('kyc.later')}
         </Link>
       </header>
 
       <main className="max-w-xl mx-auto px-4 py-6 space-y-5">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold text-jobby-navy">Verifica del profilo fornitore</h1>
+          <h1 className="text-xl font-bold text-jobby-navy">{t('kyc.title')}</h1>
           <p className="text-sm text-gray-500">
-            Per ricevere richieste il team JOBBY deve verificare la tua identità. Servono pochi minuti; puoi interrompere e
-            riprendere quando vuoi, ciò che carichi resta salvato.
+            {t('kyc.intro')}
           </p>
         </div>
 
         {(submitted || done) && (
           <div className="card border-2 border-green-600 space-y-1">
-            <p className="font-semibold text-green-700">✓ Profilo inviato per la verifica</p>
+            <p className="font-semibold text-green-700">{t('kyc.sent')}</p>
             <p className="text-sm text-gray-600">
               {user.status === 'active'
-                ? 'Il tuo profilo è attivo: puoi ricevere richieste.'
-                : 'Il team JOBBY lo esaminerà di solito entro 24–48 ore. Riceverai una notifica appena approvato; intanto puoi configurare listini e pagamenti.'}
+                ? t('kyc.active')
+                : t('kyc.reviewing')}
             </p>
             <Link href="/provider" className="btn-primary inline-block text-sm mt-2">
-              Vai all’area fornitore
+              {t('kyc.goToArea')}
             </Link>
           </div>
         )}
@@ -301,18 +285,18 @@ export default function DocumentiFornitore() {
         {/* 1. Profilo fiscale */}
         <section className="card space-y-3">
           <div className="flex items-center justify-between">
-            <p className="font-semibold">1. Chi sei</p>
-            {profileSaved && <span className="text-xs font-medium text-green-700">✓ Salvato</span>}
+            <p className="font-semibold">{t('kyc.step1')}</p>
+            {profileSaved && <span className="text-xs font-medium text-green-700">{t('kyc.saved')}</span>}
           </div>
 
           {profileSaved ? (
             <div className="text-sm space-y-1">
-              <p>{PROFILES.find((p) => p.id === savedType)?.title}</p>
+              <p>{savedType ? t(`kyc.profile.${savedType}`) : ''}</p>
               {business.business_name && <p className="text-gray-600">{business.business_name}</p>}
               {business.address && <p className="text-gray-600">{business.address}</p>}
               {!submitted && (
                 <button type="button" onClick={() => setEditProfile(true)} className="text-jobby-accent text-sm">
-                  Modifica
+                  {t('kyc.edit')}
                 </button>
               )}
             </div>
@@ -329,8 +313,8 @@ export default function DocumentiFornitore() {
                     <input type="radio" className="sr-only" checked={profileType === p.id} onChange={() => setProfileType(p.id)} />
                     <span className="text-2xl leading-none">{p.icon}</span>
                     <span>
-                      <span className="block font-medium">{p.title}</span>
-                      <span className="block text-xs text-gray-500">{p.desc}</span>
+                      <span className="block font-medium">{t(`kyc.profile.${p.id}`)}</span>
+                      <span className="block text-xs text-gray-500">{t(`kyc.profile.${p.id}Desc`)}</span>
                     </span>
                   </label>
                 ))}
@@ -339,33 +323,33 @@ export default function DocumentiFornitore() {
               {profileType && (
                 <>
                   <label className="text-sm block">
-                    Data di nascita
+                    {t('kyc.dob')}
                     <input className="input mt-1" type="date" max={maxDob()} value={dob} onChange={(e) => setDob(e.target.value)} />
                   </label>
                   {profileType === 'impresa' && (
-                    <input className="input" placeholder="Ragione sociale" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
+                    <input className="input" placeholder={t('kyc.businessName')} value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
                   )}
                   {profileType !== 'persona_lf' && (
-                    <input className="input" placeholder="Partita IVA" value={vat} onChange={(e) => setVat(e.target.value.toUpperCase())} />
+                    <input className="input" placeholder={t('kyc.vat')} value={vat} onChange={(e) => setVat(e.target.value.toUpperCase())} />
                   )}
                   {profileType !== 'impresa' && (
-                    <input className="input" placeholder="Codice fiscale" value={cf} onChange={(e) => setCf(e.target.value.toUpperCase())} />
+                    <input className="input" placeholder={t('kyc.cf')} value={cf} onChange={(e) => setCf(e.target.value.toUpperCase())} />
                   )}
                   <div className="space-y-1">
-                    <p className="text-sm">{profileType === 'impresa' ? 'Sede dell’attività' : 'Indirizzo di residenza'}</p>
+                    <p className="text-sm">{profileType === 'impresa' ? t('kyc.seat') : t('kyc.residence')}</p>
                     <AddressField value={address} onChange={setAddress} />
                   </div>
                   <label className="text-sm block">
-                    IBAN{profileType === 'persona_lf' ? ' (intestato a te)' : ' (facoltativo)'}
+                    IBAN{profileType === 'persona_lf' ? t('kyc.ibanYours') : t('kyc.ibanOptional')}
                     <input className="input mt-1" placeholder="IT60 X054 …" value={iban} onChange={(e) => setIban(e.target.value.toUpperCase())} />
                   </label>
                   {profileType === 'persona_lf' ? (
                     <label className="text-sm block">
-                      Condizione
+                      {t('kyc.condition')}
                       <select className="input mt-1" value={condizione} onChange={(e) => setCondizione(e.target.value)}>
-                        {(condizioni.length ? condizioni : [{ id: 'nessuna', it: 'Nessuna' }]).map((c) => (
+                        {(condizioni.length ? condizioni : [{ id: 'nessuna', it: t('kyc.none') }]).map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.it}
+                            {loc(c)}
                           </option>
                         ))}
                       </select>
@@ -374,19 +358,19 @@ export default function DocumentiFornitore() {
                     <textarea
                       className="input"
                       rows={3}
-                      placeholder="Presentazione per i clienti (facoltativa)"
+                      placeholder={t('kyc.bioPh')}
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                     />
                   )}
-                  {dob && dob > maxDob() && <p className="text-sm text-red-600">Devi essere maggiorenne.</p>}
+                  {dob && dob > maxDob() && <p className="text-sm text-red-600">{t('kyc.mustBeAdult')}</p>}
                   <div className="flex gap-2">
                     <button type="button" onClick={saveProfile} disabled={!profileValid || !!busy} className="btn-primary text-sm">
-                      {busy === 'profile' ? 'Salvataggio…' : 'Salva e continua'}
+                      {busy === 'profile' ? t('kyc.saving') : t('kyc.saveContinue')}
                     </button>
                     {editProfile && (
                       <button type="button" onClick={() => setEditProfile(false)} className="text-sm text-gray-500 px-3">
-                        Annulla
+                        {t('kyc.cancel')}
                       </button>
                     )}
                   </div>
@@ -399,17 +383,17 @@ export default function DocumentiFornitore() {
         {/* 2. Documenti */}
         <section className={`card space-y-3 ${profileSaved ? '' : 'opacity-50 pointer-events-none'}`}>
           <div className="flex items-center justify-between">
-            <p className="font-semibold">2. Documenti</p>
-            {docsOk && <span className="text-xs font-medium text-green-700">✓ Completi</span>}
+            <p className="font-semibold">{t('kyc.step2')}</p>
+            {docsOk && <span className="text-xs font-medium text-green-700">{t('kyc.complete')}</span>}
           </div>
           <p className="text-xs text-gray-500">
-            Carta d’identità, passaporto o patente, ben leggibili. Dal telefono puoi scegliere una foto o scattarla al momento.
-            {needsCasellario && ' Per il babysitting serve anche il certificato del casellario giudiziale.'}
+            {t('kyc.docsHint')}
+            {needsCasellario && t('kyc.docsBs')}
           </p>
           {[...required, ...optional].map((k) => (
             <DocRow
               key={k}
-              label={DOC_LABEL[DOC_FIELD[k]]}
+              label={docLabel(DOC_FIELD[k])}
               optional={optional.includes(k)}
               done={has(k)}
               busy={busy === `doc-${k}`}
@@ -424,24 +408,22 @@ export default function DocumentiFornitore() {
         {isLF && (
           <section className={`card space-y-3 ${profileSaved && docsOk ? '' : 'opacity-50 pointer-events-none'}`}>
             <div className="flex items-center justify-between">
-              <p className="font-semibold">3. Delega all’intermediario</p>
-              {delegaOk && <span className="text-xs font-medium text-green-700">✓ Firmata</span>}
+              <p className="font-semibold">{t('kyc.step3')}</p>
+              {delegaOk && <span className="text-xs font-medium text-green-700">{t('kyc.signed')}</span>}
             </div>
             <p className="text-sm text-gray-600 rounded-lg bg-gray-50 p-3">
-              Con la presente delego l’intermediario convenzionato con JOBBY a gestire in mio nome le comunicazioni e gli
-              adempimenti relativi al Libretto Famiglia presso l’INPS.
+              {t('kyc.delegaText')}
             </p>
             {delegaOk ? (
               <p className="text-xs text-gray-500">
-                Ti guideremo nella registrazione sul sito INPS con SPID: potrai ricevere richieste con Libretto Famiglia una
-                volta confermata la registrazione.
+                {t('kyc.delegaDone')}
               </p>
             ) : (
               <>
-                <input className="input" placeholder="Nome e cognome" value={delegaName} onChange={(e) => setDelegaName(e.target.value)} />
+                <input className="input" placeholder={t('kyc.fullName')} value={delegaName} onChange={(e) => setDelegaName(e.target.value)} />
                 <SignaturePad ref={sigRef} onChange={setSigEmpty} />
                 <button type="button" onClick={signDelega} disabled={!delegaName.trim() || sigEmpty || !!busy} className="btn-primary text-sm">
-                  {busy === 'delega' ? 'Invio…' : 'Firma e accetta'}
+                  {busy === 'delega' ? t('kyc.sending') : t('kyc.signAccept')}
                 </button>
               </>
             )}
@@ -451,13 +433,13 @@ export default function DocumentiFornitore() {
         {/* 4. Invio */}
         {!submitted && !done && (
           <section className="card space-y-3">
-            <p className="font-semibold">{isLF ? '4' : '3'}. Invia per la verifica</p>
+            <p className="font-semibold">{t('kyc.submitStep', { n: isLF ? 4 : 3 })}</p>
             <ul className="text-sm space-y-1">
-              <Check ok={profileSaved} label="Profilo e dati fiscali" />
+              <Check ok={profileSaved} label={t('kyc.checkProfile')} />
               {required.map((k) => (
-                <Check key={k} ok={has(k)} label={DOC_LABEL[DOC_FIELD[k]]} />
+                <Check key={k} ok={has(k)} label={docLabel(DOC_FIELD[k])} />
               ))}
-              {isLF && <Check ok={delegaOk} label="Delega Libretto Famiglia" />}
+              {isLF && <Check ok={delegaOk} label={t('kyc.checkDelega')} />}
             </ul>
             <button
               type="button"
@@ -465,7 +447,7 @@ export default function DocumentiFornitore() {
               disabled={!profileSaved || !docsOk || !delegaOk || !!busy}
               className="btn-primary w-full"
             >
-              {busy === 'submit' ? 'Invio…' : 'Invia per la verifica'}
+              {busy === 'submit' ? t('kyc.sending') : t('kyc.submit')}
             </button>
           </section>
         )}
@@ -501,17 +483,18 @@ function DocRow({
   accept: string
   onFile: (f: File | undefined) => void
 }) {
+  const t = useT()
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
       <div>
         <p className="text-sm font-medium">
           {label}
-          {optional && <span className="text-xs font-normal text-gray-400"> (facoltativo)</span>}
+          {optional && <span className="text-xs font-normal text-gray-400">{t('kyc.optional')}</span>}
         </p>
-        <p className={`text-xs ${done ? 'text-green-700' : 'text-gray-400'}`}>{done ? '✓ Caricato' : 'Da caricare'}</p>
+        <p className={`text-xs ${done ? 'text-green-700' : 'text-gray-400'}`}>{done ? t('kyc.uploaded') : t('kyc.toUpload')}</p>
       </div>
       <label className={`text-sm text-jobby-accent whitespace-nowrap ${disabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
-        {busy ? 'Caricamento…' : done ? 'Sostituisci' : 'Carica'}
+        {busy ? t('kyc.uploading') : done ? t('kyc.replace') : t('kyc.upload')}
         <input
           type="file"
           accept={accept}

@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { errorMessage } from '@/lib/pulizie'
+import { useT } from '@/lib/LanguageContext'
 
 interface Listino {
   binario: string
@@ -32,6 +34,7 @@ const DEFAULT_LISTINO: Listino = {
 }
 
 export default function ListinoPulizie() {
+  const t = useT()
   const [listino, setListino] = useState<Listino>(DEFAULT_LISTINO)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +48,7 @@ export default function ListinoPulizie() {
         setLoaded(true)
       })
       .catch((err) => {
-        setError(err instanceof ApiError ? err.message : 'Errore di rete')
+        setError(errorMessage(err))
         setLoaded(true)
       })
   }, [])
@@ -66,26 +69,26 @@ export default function ListinoPulizie() {
       })
       setSaved(true)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Errore di rete')
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }
   }
 
-  if (!loaded) return <p className="text-gray-400">Caricamento…</p>
+  if (!loaded) return <p className="text-gray-400">{t('common.loading')}</p>
 
   return (
     <form onSubmit={handleSave} className="space-y-4 pb-10">
-      <h1 className="text-xl font-bold text-jobby-navy">Il tuo listino Pulizie</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('provider.pul.listTitle')}</h1>
 
       <div className="card space-y-3">
-        <label className="block text-sm font-medium">Modalità</label>
+        <label className="block text-sm font-medium">{t('provider.job.mode')}</label>
         <select className="input" value={listino.binario} onChange={(e) => set('binario', e.target.value)}>
-          <option value="impresa">Impresa di pulizie (fattura, pagamento in app)</option>
-          <option value="persona_lf">Collaboratrice in regola (Libretto Famiglia)</option>
+          <option value="impresa">{t('provider.pul.impresaOpt')}</option>
+          <option value="persona_lf">{t('provider.pul.lfOpt')}</option>
         </select>
 
-        <label className="block text-sm font-medium">Tariffa ordinaria (€/ora)</label>
+        <label className="block text-sm font-medium">{t('provider.pul.rateOrd')}</label>
         <input
           className="input"
           type="number"
@@ -94,7 +97,7 @@ export default function ListinoPulizie() {
           onChange={(e) => set('tariffa_ordinaria', parseFloat(e.target.value))}
         />
 
-        <label className="block text-sm font-medium">Tariffa a fondo (€/ora)</label>
+        <label className="block text-sm font-medium">{t('provider.pul.rateDeep')}</label>
         <input
           className="input"
           type="number"
@@ -103,7 +106,7 @@ export default function ListinoPulizie() {
           onChange={(e) => set('tariffa_afondo', parseFloat(e.target.value))}
         />
 
-        <label className="block text-sm font-medium">Tariffa post trasloco/ristrutturazione (€/ora)</label>
+        <label className="block text-sm font-medium">{t('provider.pul.ratePost')}</label>
         <input
           className="input"
           type="number"
@@ -114,21 +117,21 @@ export default function ListinoPulizie() {
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={listino.prodotti_propri} onChange={(e) => set('prodotti_propri', e.target.checked)} />
-          Porto i miei prodotti (supplemento se non li usa il cliente)
+          {t('provider.pul.ownProducts')}
         </label>
 
-        <label className="block text-sm font-medium">Raggio di operatività (km)</label>
+        <label className="block text-sm font-medium">{t('provider.job.radius')}</label>
         <input className="input" type="number" value={listino.raggio_km} onChange={(e) => set('raggio_km', parseFloat(e.target.value))} />
 
-        <label className="block text-sm font-medium">Minimo ore per intervento</label>
+        <label className="block text-sm font-medium">{t('provider.job.minHours')}</label>
         <input className="input" type="number" value={listino.minimo_ore} onChange={(e) => set('minimo_ore', parseInt(e.target.value))} />
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {saved && <p className="text-sm text-green-600">Listino salvato.</p>}
+      {saved && <p className="text-sm text-green-600">{t('provider.job.listSaved')}</p>}
 
       <button type="submit" disabled={saving} className="btn-primary w-full">
-        {saving ? 'Salvataggio…' : 'Salva listino'}
+        {saving ? t('provider.job.saving') : t('provider.job.saveList')}
       </button>
     </form>
   )

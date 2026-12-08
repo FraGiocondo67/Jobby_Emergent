@@ -10,6 +10,7 @@
  */
 import { useState } from 'react'
 import { useT } from '@/lib/LanguageContext'
+import { tt } from '@/lib/i18n'
 
 export interface GeoPoint {
   lat: number
@@ -41,7 +42,7 @@ function mapEmbedUrl(lat: number, lng: number) {
 async function geocode(params: Record<string, string>): Promise<{ lat: number; lng: number; label: string }> {
   const res = await fetch(`/api/geocode?${new URLSearchParams(params)}`)
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? 'Geocoding non riuscito')
+  if (!res.ok) throw new Error(data.error ?? tt('ui.address.geocodeFailed'))
   return data
 }
 

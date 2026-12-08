@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { ATTIVI, errorMessage, eur, statoLabel } from '@/lib/babysitting'
+import { useT } from '@/lib/LanguageContext'
 
 /** Riga di GET /provider/jobs (cruscotto cross-categoria, backend/routers/richieste.py). */
 interface Job {
@@ -18,6 +19,7 @@ interface Job {
 }
 
 export default function BsLavoriPage() {
+  const t = useT()
   const [items, setItems] = useState<Job[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,19 +35,20 @@ export default function BsLavoriPage() {
   return (
     <div className="space-y-4">
       <Link href="/provider" className="text-sm text-gray-500 hover:underline">
-        ← Area fornitore
+        {t('provider.bs.backToArea')}
       </Link>
-      <h1 className="text-xl font-bold text-jobby-navy">I miei lavori — Babysitting</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('provider.bs.jobsTitle')}</h1>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {items === null && !error && <p className="text-gray-400">Caricamento…</p>}
-      {items?.length === 0 && <p className="text-gray-500">Nessun lavoro confermato. Le richieste che le famiglie ti confermano compaiono qui.</p>}
-      {attivi.length > 0 && <JobList title="Da svolgere" jobs={attivi} />}
-      {altri.length > 0 && <JobList title="Storico" jobs={altri} />}
+      {items === null && !error && <p className="text-gray-400">{t('common.loading')}</p>}
+      {items?.length === 0 && <p className="text-gray-500">{t('provider.bs.noJobs')}</p>}
+      {attivi.length > 0 && <JobList title={t('provider.job.toDo')} jobs={attivi} />}
+      {altri.length > 0 && <JobList title={t('provider.job.history')} jobs={altri} />}
     </div>
   )
 }
 
 function JobList({ title, jobs }: { title: string; jobs: Job[] }) {
+  const t = useT()
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{title}</h2>
@@ -57,10 +60,10 @@ function JobList({ title, jobs }: { title: string; jobs: Job[] }) {
         >
           <div>
             <p className="font-semibold">
-              {j.cliente_nome || 'Famiglia'}
+              {j.cliente_nome || t('provider.job.family')}
               {j.urgente && <span className="ml-2 text-xs text-jobby-accent">⚡</span>}
             </p>
-            <p className="text-xs text-gray-500">{j.data_ora?.replace('T', ' ').slice(0, 16) || 'Data da definire'}</p>
+            <p className="text-xs text-gray-500">{j.data_ora?.replace('T', ' ').slice(0, 16) || t('babysitting.dateTbd')}</p>
           </div>
           <div className="text-right">
             <p className="text-sm font-medium text-jobby-accent">{statoLabel({ stato: j.stato })}</p>

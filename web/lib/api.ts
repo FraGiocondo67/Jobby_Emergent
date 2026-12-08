@@ -8,6 +8,7 @@
  * SEMPRE col backend. Nessuna query Supabase diretta per dati applicativi:
  * l'unico uso di Supabase lato client è l'autenticazione (lib/supabase.ts).
  */
+import { tt } from './i18n'
 import { getAccessToken } from './supabase'
 
 const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL ?? 'https://jobby-backend-a2s1.onrender.com').replace(/\/$/, '')
@@ -27,7 +28,7 @@ export async function api<T = unknown>(
 
   if (auth) {
     const token = await getAccessToken()
-    if (!token) throw new ApiError('Sessione scaduta, effettua di nuovo il login', 401)
+    if (!token) throw new ApiError(tt('errors.session_expired'), 401)
     headers.Authorization = `Bearer ${token}`
   }
 

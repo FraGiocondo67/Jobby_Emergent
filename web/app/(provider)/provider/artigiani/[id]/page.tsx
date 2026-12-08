@@ -10,12 +10,15 @@ import RichiestaSummary from '@/components/artigiani/RichiestaSummary'
 import PreventivoView from '@/components/artigiani/PreventivoView'
 import StripeConnectCard from '@/components/StripeConnectCard'
 import Stars from '@/components/Stars'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 const EMPTY_VOCE: VocePreventivo = { descrizione: '', tipo: 'manodopera', qta: 1, prezzo_unit: 0 }
 
 export default function ProviderArtigianiLavoroPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const t = useT()
   const [r, setR] = useState<ArtRichiesta | null>(null)
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -63,7 +66,7 @@ export default function ProviderArtigianiLavoroPage() {
   }
 
   if (loadError) return <p className="text-sm text-red-600">{loadError}</p>
-  if (!r) return <p className="text-gray-400">Caricamento…</p>
+  if (!r) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const stato = r.stato ?? ''
   const isMine = !!user && r.provider_scelto === user.id
@@ -84,10 +87,11 @@ export default function ProviderArtigianiLavoroPage() {
   async function sendPreventivo(e: React.FormEvent) {
     e.preventDefault()
     if (esito === 'preventivo' && vociValide.length === 0) {
-      setError('Aggiungi almeno una voce con descrizione, quantità e prezzo.')
+      setError(t('provider.art.addItemErr'))
       return
     }
-    const label = config?.esiti.find((x) => x.id === esito)?.it ?? esito
+    const esObj = config?.esiti.find((x) => x.id === esito)
+    const label = esObj ? loc(esObj) : esito
     await act(
       'preventivo',
       `/artigiani/richieste/${id}/preventivo`,
@@ -100,8 +104,8 @@ export default function ProviderArtigianiLavoroPage() {
         scomputo_chiamata: scomputo,
       },
       esito === 'preventivo'
-        ? `Inviare al cliente un preventivo di ${eur(lavoroTotale)}?`
-        : `Chiudere la chiamata come “${label}”? Riceverai solo il diritto di chiamata.`,
+        ? t('provider.art.confirmSendQuote', { price: eur(lavoroTotale) })
+        : t('provider.art.confirmCloseCall', { label }),
     )
   }
 
@@ -119,7 +123,7 @@ export default function ProviderArtigianiLavoroPage() {
   return (
     <div className="space-y-4 pb-10">
       <Link href="/provider/artigiani/lavori" className="text-sm text-gray-500 hover:underline">
-        ← I miei lavori
+        {t('provider.job.backToJobs')}
       </Link>
 
       <RichiestaSummary r={r} config={config} />
@@ -127,8 +131,8 @@ export default function ProviderArtigianiLavoroPage() {
       {!isMine && (
         <div className="card text-sm text-gray-600">
           {myProposal
-            ? `Hai proposto ${eur(myProposal.prezzo)}: in attesa che il cliente scelga.`
-            : 'Questo lavoro non è assegnato a te.'}
+            ? t('provider.art.youProposed', { price: eur(myProposal.prezzo) })
+            : t('provider.job.notAssigned')}
         </div>
       )}
 
@@ -139,83 +143,83 @@ export default function ProviderArtigianiLavoroPage() {
       {/* Diagnosi: esito del sopralluogo / preventivo */}
       {isMine && stato === 'confermata' && r.modalita === 'diagnosi' && (
         <form onSubmit={sendPreventivo} className="card space-y-3">
-          <p className="font-semibold">Esito del sopralluogo</p>
+          <p className="font-semibold">{t('provider.art.outcomeTitle')}</p>
           <div className="space-y-1">
             {config?.esiti
               .filter((x) => stage2 || x.id !== 'preventivo')
               .map((x) => (
                 <label key={x.id} className="flex items-center gap-2 text-sm">
                   <input type="radio" name="esito" checked={esito === x.id} onChange={() => setEsito(x.id)} />
-                  {x.it}
+                  {loc(x)}
                 </label>
               ))}
           </div>
 
           {esito === 'preventivo' ? (
             <div className="space-y-3">
-              <p className="text-sm text-gray-600">Componi il preventivo a voci: il cliente lo accetta o rifiuta dalla sua app.</p>
+              <p className="text-sm text-gray-600">{t('provider.art.composeQuote')}</p>
               {voci.map((v, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-end border-b pb-2">
                   <label className="col-span-12 sm:col-span-5 text-xs text-gray-500">
-                    Voce
+                    {t('artigiani.quote.item')}
                     <input className="input mt-0.5" value={v.descrizione} onChange={(e) => setVoce(i, { descrizione: e.target.value })} />
                   </label>
                   <label className="col-span-4 sm:col-span-2 text-xs text-gray-500">
-                    Tipo
+                    {t('provider.art.type')}
                     <select className="input mt-0.5 px-2" value={v.tipo} onChange={(e) => setVoce(i, { tipo: e.target.value })}>
-                      <option value="manodopera">Manodopera</option>
-                      <option value="materiale">Materiale</option>
+                      <option value="manodopera">{t('artigiani.quote.labour')}</option>
+                      <option value="materiale">{t('artigiani.quote.material')}</option>
                     </select>
                   </label>
                   <label className="col-span-3 sm:col-span-2 text-xs text-gray-500">
-                    Q.tà
+                    {t('artigiani.quote.qty')}
                     <input className="input mt-0.5 px-2" type="number" min={0} step="0.5" value={v.qta} onChange={(e) => setVoce(i, { qta: Number(e.target.value || 0) })} />
                   </label>
                   <label className="col-span-4 sm:col-span-2 text-xs text-gray-500">
-                    € cad.
+                    {t('provider.art.unitPrice')}
                     <input className="input mt-0.5 px-2" type="number" min={0} step="0.5" value={v.prezzo_unit} onChange={(e) => setVoce(i, { prezzo_unit: Number(e.target.value || 0) })} />
                   </label>
                   <button
                     type="button"
                     onClick={() => setVoci((vs) => (vs.length > 1 ? vs.filter((_, j) => j !== i) : vs))}
                     className="col-span-1 text-gray-400 hover:text-red-600 pb-2"
-                    aria-label="Rimuovi voce"
+                    aria-label={t('provider.art.removeItem')}
                   >
                     ✕
                   </button>
                 </div>
               ))}
               <button type="button" onClick={() => setVoci((vs) => [...vs, { ...EMPTY_VOCE }])} className="text-sm text-jobby-accent underline">
-                + Aggiungi voce
+                {t('provider.art.addItem')}
               </button>
-              <textarea className="input" rows={2} placeholder="Descrizione del lavoro" value={descrLavoro} onChange={(e) => setDescrLavoro(e.target.value)} />
+              <textarea className="input" rows={2} placeholder={t('provider.art.jobDescPh')} value={descrLavoro} onChange={(e) => setDescrLavoro(e.target.value)} />
               <div className="grid sm:grid-cols-2 gap-2">
-                <input className="input" placeholder="Tempi (es. 1 giornata)" value={tempi} onChange={(e) => setTempi(e.target.value)} />
-                <input className="input" placeholder="Secondo appuntamento (es. martedì mattina)" value={secondoApp} onChange={(e) => setSecondoApp(e.target.value)} />
+                <input className="input" placeholder={t('provider.art.timingPh')} value={tempi} onChange={(e) => setTempi(e.target.value)} />
+                <input className="input" placeholder={t('provider.art.secondPh')} value={secondoApp} onChange={(e) => setSecondoApp(e.target.value)} />
               </div>
               {chiamata > 0 && (
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={scomputo} onChange={(e) => setScomputo(e.target.checked)} />
-                  Scala dal preventivo il diritto di chiamata già pagato ({eur(chiamata)})
+                  {t('provider.art.deductCallOut', { price: eur(chiamata) })}
                 </label>
               )}
               <div className="text-sm bg-gray-50 rounded-lg p-2 space-y-0.5">
                 <p className="flex justify-between">
-                  <span>Totale lavoro</span>
+                  <span>{t('artigiani.quote.jobTotal')}</span>
                   <strong>{eur(lavoroTotale)}</strong>
                 </p>
                 <p className="flex justify-between text-gray-600">
-                  <span>Il cliente autorizza ora</span>
+                  <span>{t('provider.art.clientAuthorises')}</span>
                   <span>{eur(daAutorizzare)}</span>
                 </p>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-600">La chiamata si chiude subito e ricevi il diritto di chiamata già bloccato.</p>
+            <p className="text-sm text-gray-600">{t('provider.art.closeNow')}</p>
           )}
 
           <button type="submit" disabled={!!busy} className="btn-primary text-sm">
-            {busy === 'preventivo' ? 'Invio…' : esito === 'preventivo' ? 'Invia preventivo' : 'Chiudi la chiamata'}
+            {busy === 'preventivo' ? t('provider.job.sending') : esito === 'preventivo' ? t('provider.art.sendQuote') : t('provider.art.closeCall')}
           </button>
         </form>
       )}
@@ -223,13 +227,13 @@ export default function ProviderArtigianiLavoroPage() {
       {/* Prezzo fisso: si completa direttamente */}
       {isMine && stato === 'confermata' && r.modalita === 'paniere' && (
         <div className="card space-y-2">
-          <p className="text-sm text-gray-600">Intervento a prezzo fisso: a lavoro finito segnalo come completato.</p>
+          <p className="text-sm text-gray-600">{t('provider.art.fixedHint')}</p>
           <button
-            onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { foto_dopo: [] }, 'Segnare il lavoro come completato? Il pagamento verrà liberato.')}
+            onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { foto_dopo: [] }, t('provider.art.confirmComplete'))}
             disabled={!!busy}
             className="btn-primary text-sm"
           >
-            {busy === 'complete' ? 'Attendi…' : 'Lavoro completato'}
+            {busy === 'complete' ? t('provider.job.wait') : t('provider.art.done')}
           </button>
         </div>
       )}
@@ -237,20 +241,20 @@ export default function ProviderArtigianiLavoroPage() {
       {r.preventivo && (
         <div className="card">
           <PreventivoView p={r.preventivo} />
-          {stato === 'preventivo_inviato' && <p className="text-sm text-gray-500 mt-2">In attesa della risposta del cliente.</p>}
+          {stato === 'preventivo_inviato' && <p className="text-sm text-gray-500 mt-2">{t('provider.art.waitingClient')}</p>}
         </div>
       )}
 
       {/* In corso: extra + completamento */}
       {!!r.extra_richieste?.length && (
         <div className="card space-y-1">
-          <p className="font-semibold text-sm">Extra richiesti</p>
+          <p className="font-semibold text-sm">{t('provider.art.extrasRequested')}</p>
           {r.extra_richieste.map((e) => (
             <p key={e.id} className="text-sm flex justify-between gap-3">
               <span>{e.descrizione}</span>
               <span>
                 {eur(e.importo)} ·{' '}
-                {e.stato === 'in_attesa' ? <span className="text-amber-700">in attesa</span> : e.stato === 'approvato' ? <span className="text-green-700">approvato</span> : <span className="text-gray-400">rifiutato</span>}
+                {e.stato === 'in_attesa' ? <span className="text-amber-700">{t('provider.art.pending')}</span> : e.stato === 'approvato' ? <span className="text-green-700">{t('provider.art.approved')}</span> : <span className="text-gray-400">{t('provider.art.rejected')}</span>}
               </span>
             </p>
           ))}
@@ -260,24 +264,24 @@ export default function ProviderArtigianiLavoroPage() {
       {isMine && stato === 'in_corso' && (
         <>
           <form onSubmit={sendExtra} className="card space-y-2">
-            <p className="font-semibold">Serve un lavoro extra?</p>
-            <p className="text-xs text-gray-500">Il cliente deve approvarlo prima che tu lo esegua.</p>
+            <p className="font-semibold">{t('provider.art.extraNeeded')}</p>
+            <p className="text-xs text-gray-500">{t('provider.art.extraApproval')}</p>
             <div className="flex gap-2">
-              <input className="input flex-1" placeholder="Descrizione" value={extraDesc} onChange={(e) => setExtraDesc(e.target.value)} />
+              <input className="input flex-1" placeholder={t('provider.art.descriptionPh')} value={extraDesc} onChange={(e) => setExtraDesc(e.target.value)} />
               <input className="input w-28" type="number" min={0} step="0.5" placeholder="€" value={extraImporto} onChange={(e) => setExtraImporto(e.target.value)} />
             </div>
             <button type="submit" disabled={!!busy || !extraDesc.trim() || !(Number(extraImporto) > 0)} className="btn-primary text-sm">
-              {busy === 'extra' ? 'Invio…' : 'Chiedi approvazione'}
+              {busy === 'extra' ? t('provider.job.sending') : t('provider.art.askApproval')}
             </button>
           </form>
           <div className="card space-y-2">
-            <p className="text-sm text-gray-600">Lavoro finito? Segnalo come completato: il pagamento di tutte le fasi viene liberato.</p>
+            <p className="text-sm text-gray-600">{t('provider.art.allPhasesHint')}</p>
             <button
-              onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { foto_dopo: [] }, 'Segnare il lavoro come completato? Il pagamento verrà liberato.')}
+              onClick={() => act('complete', `/artigiani/richieste/${id}/complete`, { foto_dopo: [] }, t('provider.art.confirmComplete'))}
               disabled={!!busy}
               className="btn-primary text-sm"
             >
-              {busy === 'complete' ? 'Attendi…' : 'Lavoro completato'}
+              {busy === 'complete' ? t('provider.job.wait') : t('provider.art.done')}
             </button>
           </div>
         </>
@@ -285,18 +289,18 @@ export default function ProviderArtigianiLavoroPage() {
 
       {(stato === 'completata' || stato === 'recensita') && (
         <div className="card space-y-2">
-          <p className="font-semibold">Lavoro chiuso</p>
+          <p className="font-semibold">{t('provider.art.closed')}</p>
           {r.esito && r.esito !== 'preventivo' && (
-            <p className="text-sm text-gray-600">Esito: {config?.esiti.find((e) => e.id === r.esito)?.it ?? r.esito}</p>
+            <p className="text-sm text-gray-600">{t('provider.art.outcomeV', { v: (() => { const es = config?.esiti.find((e) => e.id === r.esito); return es ? loc(es) : r.esito ?? '' })() })}</p>
           )}
-          {r.garanzia_richiesta && <p className="text-sm text-amber-700">Il cliente ha aperto una richiesta di garanzia.</p>}
+          {r.garanzia_richiesta && <p className="text-sm text-amber-700">{t('provider.art.warrantyOpened')}</p>}
           {r.recensione ? (
             <>
               <Stars value={r.recensione.rating} size="text-xl" />
               {r.recensione.comment && <p className="text-sm text-gray-700">{r.recensione.comment}</p>}
             </>
           ) : (
-            <p className="text-sm text-gray-500">In attesa della recensione del cliente.</p>
+            <p className="text-sm text-gray-500">{t('provider.art.waitingReview')}</p>
           )}
         </div>
       )}

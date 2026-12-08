@@ -4,8 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { ArtConfig, ArtRichiesta, errorMessage, eur } from '@/lib/artigiani'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 export default function ArtigianiIncomingPage() {
+  const t = useT()
   const [items, setItems] = useState<ArtRichiesta[] | null>(null)
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +29,7 @@ export default function ArtigianiIncomingPage() {
   }, [load])
 
   async function respond(rid: string, accept: boolean) {
-    if (!accept && !confirm('Rifiutare questa richiesta? Non la vedrai più.')) return
+    if (!accept && !confirm(t('provider.art.confirmReject'))) return
     setBusyId(rid)
     setError(null)
     try {
@@ -41,65 +44,65 @@ export default function ArtigianiIncomingPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-jobby-navy">Richieste Artigiani in arrivo</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('provider.art.incomingTitle')}</h1>
       <p className="text-sm text-gray-600">
-        Il prezzo è calcolato dal tuo{' '}
+        {t('provider.art.priceFrom')}{' '}
         <Link href="/provider/artigiani/listino" className="text-jobby-accent underline">
-          listino
+          {t('provider.art.priceListLink')}
         </Link>
-        . L’indirizzo esatto lo vedi solo se il cliente ti conferma.
+        {t('provider.art.addressAfter')}
       </p>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {items === null && !error && <p className="text-gray-400">Caricamento…</p>}
+      {items === null && !error && <p className="text-gray-400">{t('common.loading')}</p>}
       {items?.length === 0 && (
-        <p className="text-gray-500">Nessuna richiesta compatibile al momento. Controlla di aver configurato il listino.</p>
+        <p className="text-gray-500">{t('provider.art.noIncoming')}</p>
       )}
 
       <div className="space-y-3">
         {items?.map((r) => {
           const m = config?.mestieri.find((x) => x.id === r.mestiere)
           const fascia = r.urgente
-            ? config?.fasce_urgenza.find((f) => f.id === r.fascia_urgenza)?.it
-            : config?.fasce_orarie.find((f) => f.id === r.fascia_oraria)?.it
+            ? config?.fasce_urgenza.find((f) => f.id === r.fascia_urgenza)
+            : config?.fasce_orarie.find((f) => f.id === r.fascia_oraria)
           return (
             <div key={r.richiesta_id} className="card space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold">
-                    {m?.icon ?? '🛠️'} {m?.it ?? r.mestiere}
-                    {r.urgente && <span className="ml-2 text-xs text-jobby-accent">⚡ urgente</span>}
+                    {m?.icon ?? '🛠️'} {m ? loc(m) : r.mestiere}
+                    {r.urgente && <span className="ml-2 text-xs text-jobby-accent">{t('artigiani.client.urgentTag')}</span>}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {r.modalita === 'paniere' ? `Prezzo fisso: ${r.intervento?.it ?? ''}` : 'Sopralluogo / diagnosi'}
+                    {r.modalita === 'paniere' ? t('provider.art.fixedPrice', { name: r.intervento ? loc(r.intervento) : '' }) : t('artigiani.summary.diagnosis')}
                     {' · '}
-                    {r.urgente ? fascia : `${r.data_ora ?? ''} ${fascia ?? ''}`}
-                    {r.binario === 'persona_lf' && ' · Libretto Famiglia'}
+                    {r.urgente ? (fascia ? loc(fascia) : '') : `${r.data_ora ?? ''} ${fascia ? loc(fascia) : ''}`}
+                    {r.binario === 'persona_lf' && ` · ${t('provider.job.lf')}`}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-lg font-bold text-jobby-navy">{eur(r.my_price)}</p>
-                  <p className="text-[11px] text-gray-500">{r.modalita === 'paniere' ? 'intervento' : 'diritto di chiamata'}</p>
+                  <p className="text-[11px] text-gray-500">{r.modalita === 'paniere' ? t('provider.art.jobLabel') : t('provider.art.callOutLabel')}</p>
                 </div>
               </div>
               {r.descrizione && <p className="text-sm text-gray-700">{r.descrizione}</p>}
 
               {r.my_proposal ? (
                 <p className="text-sm text-jobby-accent font-medium">
-                  Proposta inviata: {eur(r.my_proposal.prezzo)} — in attesa del cliente
+                  {t('provider.job.proposalSent', { price: eur(r.my_proposal.prezzo) })}
                 </p>
               ) : r.my_price == null ? (
                 <p className="text-sm text-amber-700">
-                  Manca il prezzo per questo intervento nel tuo listino.{' '}
+                  {t('provider.art.missingPrice')}{' '}
                   <Link href="/provider/artigiani/listino" className="underline">
-                    Completa il listino
+                    {t('provider.art.completeList')}
                   </Link>
                 </p>
               ) : (
                 <div className="space-y-2">
                   <input
                     className="input text-sm"
-                    placeholder="Messaggio per il cliente (facoltativo)"
+                    placeholder={t('provider.art.messagePh')}
                     value={messages[r.richiesta_id] ?? ''}
                     onChange={(e) => setMessages((p) => ({ ...p, [r.richiesta_id]: e.target.value }))}
                     maxLength={300}
@@ -110,14 +113,14 @@ export default function ArtigianiIncomingPage() {
                       onClick={() => respond(r.richiesta_id, true)}
                       className="btn-primary text-sm flex-1"
                     >
-                      Proponiti a {eur(r.my_price)}
+                      {t('provider.art.offerAt', { price: eur(r.my_price) })}
                     </button>
                     <button
                       disabled={busyId === r.richiesta_id}
                       onClick={() => respond(r.richiesta_id, false)}
                       className="text-sm text-red-600 underline px-2"
                     >
-                      Rifiuta
+                      {t('provider.job.reject')}
                     </button>
                   </div>
                 </div>

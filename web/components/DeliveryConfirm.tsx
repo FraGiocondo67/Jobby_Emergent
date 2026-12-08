@@ -12,10 +12,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
 import { api } from '@/lib/api'
 import { errorMessage, tokenFromQr } from '@/lib/pulizie'
+import { useT } from '@/lib/LanguageContext'
+import { tt } from '@/lib/i18n'
 
 type Mode = 'idle' | 'scan' | 'code'
 
 export default function DeliveryConfirm({ refId, onConfirmed }: { refId: string; onConfirmed: () => void }) {
+  const t = useT()
   const [mode, setMode] = useState<Mode>('idle')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -67,10 +70,9 @@ export default function DeliveryConfirm({ refId, onConfirmed }: { refId: string;
 
   return (
     <div className="card space-y-3 border-2 border-jobby-accent/30">
-      <p className="font-semibold">Conferma fine lavoro</p>
+      <p className="font-semibold">{t('provider.delivery.title')}</p>
       <p className="text-sm text-gray-600">
-        Chiedi al cliente di aprire la richiesta e scansiona il suo QR, oppure digita il codice a 6 cifre che vede
-        sullo schermo. Il pagamento si libera dopo la conferma.
+        {t('provider.delivery.info')}
       </p>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -94,13 +96,13 @@ export default function DeliveryConfirm({ refId, onConfirmed }: { refId: string;
             autoComplete="one-time-code"
             maxLength={6}
             placeholder="000000"
-            aria-label="Codice a 6 cifre del cliente"
+            aria-label={t('provider.delivery.codeLabel')}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             autoFocus
           />
           <button type="submit" disabled={busy || code.length !== 6} className="btn-primary whitespace-nowrap">
-            {busy ? 'Verifica…' : 'Conferma'}
+            {busy ? t('provider.delivery.verifying') : t('provider.delivery.confirm')}
           </button>
         </form>
       )}
@@ -108,16 +110,16 @@ export default function DeliveryConfirm({ refId, onConfirmed }: { refId: string;
       {mode !== 'scan' && (
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setMode('scan')} disabled={busy} className="btn-primary text-sm">
-            📷 Scansiona QR
+            {t('provider.delivery.scan')}
           </button>
           {mode !== 'code' && (
             <button onClick={() => setMode('code')} disabled={busy} className="text-sm text-jobby-accent underline px-2">
-              Inserisci il codice
+              {t('provider.delivery.enterCode')}
             </button>
           )}
         </div>
       )}
-      {busy && mode === 'idle' && <p className="text-sm text-gray-500">Verifica in corso…</p>}
+      {busy && mode === 'idle' && <p className="text-sm text-gray-500">{t('provider.delivery.inProgress')}</p>}
     </div>
   )
 }
@@ -159,7 +161,7 @@ function QrScanner({
 
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        onError('Fotocamera non disponibile su questo dispositivo: inserisci il codice a 6 cifre.')
+        onError(tt('provider.delivery.noCamera'))
         return
       }
       try {
@@ -170,7 +172,7 @@ function QrScanner({
         await video.play()
         raf = requestAnimationFrame(tick)
       } catch {
-        onError('Accesso alla fotocamera negato o non disponibile: inserisci il codice a 6 cifre.')
+        onError(tt('provider.delivery.cameraDenied'))
       }
     }
     start()
@@ -189,7 +191,7 @@ function QrScanner({
         <div className="absolute inset-8 border-2 border-white/70 rounded-lg pointer-events-none" />
       </div>
       <button onClick={onCancel} className="text-sm text-gray-500 underline block mx-auto">
-        Annulla
+        {tt('provider.delivery.cancel')}
       </button>
     </div>
   )

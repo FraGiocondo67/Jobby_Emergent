@@ -12,6 +12,8 @@ import {
   errorMessage,
   fileToDataUrl,
 } from '@/lib/babysitting'
+import { useT } from '@/lib/LanguageContext'
+import { loc, localeTag } from '@/lib/i18n'
 
 interface ProfileOut {
   bs_profile: Partial<BsProfile>
@@ -24,6 +26,7 @@ interface ProfileOut {
  * jobby-admin). Separato dal listino (prezzi), che ha una pagina sua.
  */
 export default function BsProfiloPage() {
+  const t = useT()
   const [cfg, setCfg] = useState<BsConfigOptions | null>(null)
   const [p, setP] = useState<BsProfile>(EMPTY_PROFILE)
   const [cas, setCas] = useState<ProfileOut['casellario'] | null>(null)
@@ -59,7 +62,7 @@ export default function BsProfiloPage() {
     setMsg(null)
     try {
       await api('/babysitting/profile', { method: 'PUT', body: p })
-      setMsg('Profilo salvato')
+      setMsg(t('provider.bs.profileSaved'))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -72,7 +75,7 @@ export default function BsProfiloPage() {
     setError(null)
     setMsg(null)
     if (file.size > MAX_DOC_BYTES) {
-      setError('File troppo grande (massimo 4 MB)')
+      setError(t('provider.bs.fileTooBig'))
       return
     }
     setUploading(true)
@@ -80,7 +83,7 @@ export default function BsProfiloPage() {
       const image = await fileToDataUrl(file)
       await api('/babysitting/casellario', { method: 'POST', body: { image } })
       await load()
-      setMsg('Casellario caricato: sarà verificato dal team JOBBY')
+      setMsg(t('provider.bs.recordUploaded'))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -88,19 +91,19 @@ export default function BsProfiloPage() {
     }
   }
 
-  if (!loaded) return <p className="text-gray-400">Caricamento…</p>
-  if (!cfg) return <p className="text-sm text-red-600">{error ?? 'Configurazione non disponibile'}</p>
+  if (!loaded) return <p className="text-gray-400">{t('common.loading')}</p>
+  if (!cfg) return <p className="text-sm text-red-600">{error ?? t('provider.bs.noConfig')}</p>
 
   return (
     <div className="space-y-4">
       <Link href="/provider" className="text-sm text-gray-500 hover:underline">
-        ← Area fornitore
+        {t('provider.bs.backToArea')}
       </Link>
-      <h1 className="text-xl font-bold text-jobby-navy">Profilo babysitter</h1>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('provider.bs.profileTitle')}</h1>
       <p className="text-sm text-gray-500">
-        Le famiglie vedono esperienza, lingue, certificazioni e presentazione quando ti proponi.{' '}
+        {t('provider.bs.profileIntro')}{' '}
         <Link href="/provider/babysitting/listino" className="text-jobby-accent">
-          Le tariffe sono nel listino
+          {t('provider.bs.ratesInList')}
         </Link>
         .
       </p>
@@ -108,21 +111,21 @@ export default function BsProfiloPage() {
       {/* Casellario */}
       <div className="card space-y-2">
         <div className="flex items-center justify-between">
-          <p className="font-semibold">Casellario giudiziale</p>
+          <p className="font-semibold">{t('provider.bs.criminalRecord')}</p>
           {cas?.verified ? (
-            <span className="text-xs font-medium text-green-700">✓ Verificato</span>
+            <span className="text-xs font-medium text-green-700">{t('provider.bs.verified')}</span>
           ) : cas?.uploaded ? (
-            <span className="text-xs font-medium text-amber-700">In verifica</span>
+            <span className="text-xs font-medium text-amber-700">{t('provider.bs.inReview')}</span>
           ) : (
-            <span className="text-xs font-medium text-gray-500">Non caricato</span>
+            <span className="text-xs font-medium text-gray-500">{t('provider.bs.notUploaded')}</span>
           )}
         </div>
         <p className="text-xs text-gray-500">
-          Con il casellario verificato le famiglie vedono il badge “Controlli superati” nella tua proposta.
-          {cas?.expires_at && ` Scadenza: ${new Date(cas.expires_at).toLocaleDateString('it-IT')}.`}
+          {t('provider.bs.recordBadge')}
+          {cas?.expires_at && t('provider.bs.expiry', { date: new Date(cas.expires_at).toLocaleDateString(localeTag()) })}
         </p>
         <label className="inline-block text-sm text-jobby-accent cursor-pointer">
-          {uploading ? 'Caricamento…' : cas?.uploaded ? 'Carica un nuovo certificato' : 'Carica il certificato (foto o PDF)'}
+          {uploading ? t('provider.bs.uploading') : cas?.uploaded ? t('provider.bs.uploadNew') : t('provider.bs.uploadCert')}
           <input
             type="file"
             accept="image/*,application/pdf"
@@ -139,7 +142,7 @@ export default function BsProfiloPage() {
       <form onSubmit={save} className="space-y-4">
         <div className="card space-y-3">
           <label className="text-sm block">
-            Anni di esperienza
+            {t('provider.bs.yearsExp')}
             <input
               className="input mt-1 max-w-[8rem]"
               type="number"
@@ -149,26 +152,26 @@ export default function BsProfiloPage() {
               onChange={(e) => setP({ ...p, esperienza_anni: Math.max(0, Number(e.target.value) || 0) })}
             />
           </label>
-          <Chips title="Fasce d’età con cui hai esperienza" opts={cfg.age_bands} selected={p.fasce_eta} onToggle={(id) => toggle('fasce_eta', id)} />
-          <Chips title="Disponibilità" opts={cfg.availability_slots} selected={p.disponibilita} onToggle={(id) => toggle('disponibilita', id)} />
-          <Chips title="Lingue" opts={cfg.languages} selected={p.lingue} onToggle={(id) => toggle('lingue', id)} />
-          <Chips title="Certificazioni" opts={cfg.certifications} selected={p.certificazioni} onToggle={(id) => toggle('certificazioni', id)} />
+          <Chips title={t('provider.bs.ageBands')} opts={cfg.age_bands} selected={p.fasce_eta} onToggle={(id) => toggle('fasce_eta', id)} />
+          <Chips title={t('provider.bs.availability')} opts={cfg.availability_slots} selected={p.disponibilita} onToggle={(id) => toggle('disponibilita', id)} />
+          <Chips title={t('provider.bs.languages')} opts={cfg.languages} selected={p.lingue} onToggle={(id) => toggle('lingue', id)} />
+          <Chips title={t('provider.bs.certifications')} opts={cfg.certifications} selected={p.certificazioni} onToggle={(id) => toggle('certificazioni', id)} />
         </div>
 
         <div className="card space-y-3">
-          <p className="font-semibold">Aiuto compiti</p>
-          <Chips title="Materie" opts={cfg.subjects} selected={p.materie} onToggle={(id) => toggle('materie', id)} />
-          <Chips title="Livelli scolastici" opts={cfg.school_levels} selected={p.livelli} onToggle={(id) => toggle('livelli', id)} />
+          <p className="font-semibold">{t('provider.bs.homeworkTitle')}</p>
+          <Chips title={t('provider.bs.subjects')} opts={cfg.subjects} selected={p.materie} onToggle={(id) => toggle('materie', id)} />
+          <Chips title={t('provider.bs.levels')} opts={cfg.school_levels} selected={p.livelli} onToggle={(id) => toggle('livelli', id)} />
           <p className="text-xs text-gray-500">
-            Per ricevere richieste con aiuto compiti, indica le materie anche nel listino.
+            {t('provider.bs.subjectsAlsoList')}
           </p>
         </div>
 
         <div className="card space-y-3">
-          <p className="font-semibold">Presentazione</p>
+          <p className="font-semibold">{t('provider.bs.intro')}</p>
           {cfg.guided_questions.map((q) => (
             <label key={q.id} className="text-sm block">
-              {q.it}
+              {loc(q)}
               <textarea
                 className="input mt-1"
                 rows={3}
@@ -182,7 +185,7 @@ export default function BsProfiloPage() {
         {error && <p className="text-sm text-red-600">{error}</p>}
         {msg && <p className="text-sm text-green-700">{msg}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full">
-          {busy ? 'Salvataggio…' : 'Salva profilo'}
+          {busy ? t('provider.job.saving') : t('provider.bs.saveProfile')}
         </button>
       </form>
     </div>
@@ -202,7 +205,7 @@ function Chips({ title, opts, selected, onToggle }: { title: string; opts: Opt[]
             aria-pressed={selected.includes(o.id)}
             className={`px-3 py-1.5 rounded-lg border text-sm ${selected.includes(o.id) ? 'border-jobby-accent bg-orange-50' : 'border-gray-200'}`}
           >
-            {o.it}
+            {loc(o)}
           </button>
         ))}
       </div>

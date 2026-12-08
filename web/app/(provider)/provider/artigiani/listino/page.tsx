@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { ArtConfig, errorMessage } from '@/lib/artigiani'
+import { useT } from '@/lib/LanguageContext'
+import { loc } from '@/lib/i18n'
 
 /** Stesso shape di MestiereListino (backend/routers/artigiani.py). */
 interface Listino {
@@ -49,6 +51,7 @@ const DEFAULT: Listino = {
 const MAX_DOC_BYTES = 4 * 1024 * 1024
 
 export default function ArtigianiListinoPage() {
+  const t = useT()
   const [config, setConfig] = useState<ArtConfig | null>(null)
   const [data, setData] = useState<ListinoResp | null>(null)
   const [mestiere, setMestiere] = useState('')
@@ -96,7 +99,7 @@ export default function ArtigianiListinoPage() {
       const listino = { ...form, chiamata_fee: form.chiamata_base, binario: m?.libretto ? form.binario : 'impresa' }
       await api('/artigiani/listino', { method: 'PUT', body: { mestiere, listino } })
       setData((d) => (d ? { ...d, art_listini: { ...d.art_listini, [mestiere]: listino } } : d))
-      setMsg('Listino salvato. Riceverai le richieste compatibili per questo mestiere.')
+      setMsg(t('provider.art.listSavedTrade'))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -107,7 +110,7 @@ export default function ArtigianiListinoPage() {
   async function upload(kind: 'abilitazione' | 'fgas', file: File | undefined) {
     if (!file) return
     if (file.size > MAX_DOC_BYTES) {
-      setError('File troppo grande (massimo 4 MB): fai una foto più leggera o un PDF compresso.')
+      setError(t('provider.art.fileTooBig'))
       return
     }
     setBusy(true)
@@ -117,7 +120,7 @@ export default function ArtigianiListinoPage() {
       const image = await new Promise<string>((resolve, reject) => {
         const fr = new FileReader()
         fr.onload = () => resolve(String(fr.result))
-        fr.onerror = () => reject(new Error('Lettura del file non riuscita'))
+        fr.onerror = () => reject(new Error(t('provider.art.fileReadFail')))
         fr.readAsDataURL(file)
       })
       await api('/artigiani/abilitazione', { method: 'POST', body: { kind, image } })
@@ -133,7 +136,7 @@ export default function ArtigianiListinoPage() {
             }
           : d,
       )
-      setMsg('Documento caricato: verrà verificato dal team JOBBY.')
+      setMsg(t('provider.art.docUploaded'))
     } catch (err) {
       setError(err instanceof Error && !('status' in err) ? err.message : errorMessage(err))
     } finally {
@@ -142,14 +145,14 @@ export default function ArtigianiListinoPage() {
   }
 
   if (error && !config) return <p className="text-sm text-red-600">{error}</p>
-  if (!config || !data) return <p className="text-gray-400">Caricamento…</p>
+  if (!config || !data) return <p className="text-gray-400">{t('common.loading')}</p>
 
   const paniereDefs = config.paniere[mestiere] ?? []
 
   return (
     <div className="space-y-4 pb-10">
-      <h1 className="text-xl font-bold text-jobby-navy">Il tuo listino Artigiani</h1>
-      <p className="text-sm text-gray-600">Configura un listino per ogni mestiere che svolgi.</p>
+      <h1 className="text-xl font-bold text-jobby-navy">{t('provider.art.listTitle')}</h1>
+      <p className="text-sm text-gray-600">{t('provider.art.listIntro')}</p>
 
       <div className="flex flex-wrap gap-2">
         {config.mestieri.map((x) => (
@@ -160,7 +163,7 @@ export default function ArtigianiListinoPage() {
             aria-pressed={mestiere === x.id}
             className={`text-sm border rounded-lg px-3 py-1.5 ${mestiere === x.id ? 'border-jobby-accent bg-jobby-accent/10 font-medium' : 'border-gray-200'}`}
           >
-            {x.icon} {x.it}
+            {x.icon} {loc(x)}
             {data.art_listini[x.id] && <span className="ml-1 text-green-700">✓</span>}
           </button>
         ))}
@@ -170,27 +173,27 @@ export default function ArtigianiListinoPage() {
         <form onSubmit={save} className="space-y-4">
           {(m.abilitazione || m.fgas) && (
             <section className="card space-y-3">
-              <p className="font-semibold">Abilitazioni</p>
+              <p className="font-semibold">{t('provider.art.licences')}</p>
               <p className="text-sm">
-                Stato:{' '}
+                {t('provider.art.statusL')}{' '}
                 {data.abilitazioni.verified ? (
-                  <span className="text-green-700">✓ verificata</span>
+                  <span className="text-green-700">{t('provider.art.verified')}</span>
                 ) : data.abilitazioni.uploaded ? (
-                  <span className="text-amber-700">in verifica</span>
+                  <span className="text-amber-700">{t('provider.art.inReview')}</span>
                 ) : (
-                  <span className="text-gray-500">da caricare</span>
+                  <span className="text-gray-500">{t('provider.art.toUpload')}</span>
                 )}
               </p>
               {m.abilitazione && (
                 <>
-                  <label className="block text-sm font-medium">Numero di abilitazione (DM 37/08)</label>
+                  <label className="block text-sm font-medium">{t('provider.art.licenceNo')}</label>
                   <input
                     className="input"
                     value={form.abilitazione_numero}
                     onChange={(e) => setForm((f) => ({ ...f, abilitazione_numero: e.target.value }))}
                   />
                   <label className="block text-sm">
-                    <span className="font-medium">Documento di abilitazione</span>
+                    <span className="font-medium">{t('provider.art.licenceDoc')}</span>
                     <input
                       type="file"
                       accept="image/*,application/pdf"
@@ -203,7 +206,7 @@ export default function ArtigianiListinoPage() {
               )}
               {m.fgas && (
                 <label className="block text-sm">
-                  <span className="font-medium">Patentino F-Gas {data.abilitazioni.fgas && '✓ caricato'}</span>
+                  <span className="font-medium">{t('provider.art.fgas')} {data.abilitazioni.fgas && t('provider.art.uploaded')}</span>
                   <input
                     type="file"
                     accept="image/*,application/pdf"
@@ -217,25 +220,25 @@ export default function ArtigianiListinoPage() {
           )}
 
           <section className="card space-y-3">
-            <p className="font-semibold">Diritto di chiamata (sopralluogo)</p>
+            <p className="font-semibold">{t('provider.art.callOutTitle')}</p>
             <div className="grid grid-cols-2 gap-3">
-              <NumField label="Base (€)" value={form.chiamata_base} onChange={num('chiamata_base')} />
-              <NumField label="Minimo (€)" value={form.chiamata_minimo} onChange={num('chiamata_minimo')} />
-              <NumField label="Km inclusi" value={form.chiamata_km_inclusi} onChange={num('chiamata_km_inclusi')} />
-              <NumField label="€/km oltre" value={form.chiamata_per_km} onChange={num('chiamata_per_km')} step="0.1" />
-              <NumField label="Maggiorazione urgenza (%)" value={form.chiamata_urgenza_pct} onChange={num('chiamata_urgenza_pct')} />
-              <NumField label="Tariffa oraria (€)" value={form.tariffa_oraria} onChange={num('tariffa_oraria')} />
+              <NumField label={t('provider.art.base')} value={form.chiamata_base} onChange={num('chiamata_base')} />
+              <NumField label={t('provider.art.minimum')} value={form.chiamata_minimo} onChange={num('chiamata_minimo')} />
+              <NumField label={t('provider.art.kmIncl')} value={form.chiamata_km_inclusi} onChange={num('chiamata_km_inclusi')} />
+              <NumField label={t('provider.art.perKm')} value={form.chiamata_per_km} onChange={num('chiamata_per_km')} step="0.1" />
+              <NumField label={t('provider.art.urgentPct')} value={form.chiamata_urgenza_pct} onChange={num('chiamata_urgenza_pct')} />
+              <NumField label={t('provider.art.hourly')} value={form.tariffa_oraria} onChange={num('tariffa_oraria')} />
             </div>
           </section>
 
           {paniereDefs.length > 0 && (
             <section className="card space-y-2">
-              <p className="font-semibold">Interventi a prezzo fisso</p>
+              <p className="font-semibold">{t('provider.art.fixedJobs')}</p>
               {paniereDefs.map((d) => {
                 const cur = form.paniere.find((x) => x.id === d.id)
                 return (
                   <label key={d.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span>{d.it}</span>
+                    <span>{loc(d)}</span>
                     <input
                       className="input w-28 text-right"
                       type="number"
@@ -256,29 +259,29 @@ export default function ArtigianiListinoPage() {
           )}
 
           <section className="card space-y-3">
-            <p className="font-semibold">Disponibilità</p>
+            <p className="font-semibold">{t('provider.art.availability')}</p>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.urgenze} onChange={(e) => setForm((f) => ({ ...f, urgenze: e.target.checked }))} />
-              Accetto interventi urgenti
+              {t('provider.art.acceptUrgent')}
             </label>
             {form.urgenze && (
-              <NumField label="Maggiorazione urgenze sugli interventi fissi (%)" value={form.urgenze_pct} onChange={num('urgenze_pct')} />
+              <NumField label={t('provider.art.urgentFixedPct')} value={form.urgenze_pct} onChange={num('urgenze_pct')} />
             )}
-            <NumField label="Raggio d’azione (km)" value={form.raggio_km} onChange={num('raggio_km')} />
-            <label className="block text-sm font-medium">Tempi tipici</label>
+            <NumField label={t('provider.art.radius')} value={form.raggio_km} onChange={num('raggio_km')} />
+            <label className="block text-sm font-medium">{t('provider.art.typicalTime')}</label>
             <input
               className="input"
-              placeholder="es. entro 48h"
+              placeholder={t('provider.art.typicalTimePh')}
               value={form.tempi_tipici}
               onChange={(e) => setForm((f) => ({ ...f, tempi_tipici: e.target.value }))}
             />
             {m.libretto && (
               <>
-                <p className="text-sm font-medium">Lavori come</p>
+                <p className="text-sm font-medium">{t('provider.art.workAs')}</p>
                 {config.binari.map((b) => (
                   <label key={b.id} className="flex items-center gap-2 text-sm">
                     <input type="radio" name="binario" checked={form.binario === b.id} onChange={() => setForm((f) => ({ ...f, binario: b.id }))} />
-                    {b.it}
+                    {loc(b)}
                   </label>
                 ))}
               </>
@@ -288,7 +291,7 @@ export default function ArtigianiListinoPage() {
           {error && <p className="text-sm text-red-600">{error}</p>}
           {msg && <p className="text-sm text-green-700">{msg}</p>}
           <button type="submit" disabled={busy} className="btn-primary w-full">
-            {busy ? 'Salvataggio…' : `Salva listino ${m.it}`}
+            {busy ? t('provider.job.saving') : t('provider.art.saveTrade', { name: loc(m) })}
           </button>
         </form>
       )}

@@ -7,6 +7,8 @@ import pulizie from './pulizie'
 import artigiani from './artigiani'
 import babysitting from './babysitting'
 import driver from './driver'
+import provider from './provider'
+import kyc from './kyc'
 
 /** Namespace in formato compatto, registrati qui. */
 export const NAMESPACES: Record<string, Tree> = {
@@ -18,4 +20,6 @@ export const NAMESPACES: Record<string, Tree> = {
   artigiani,
   babysitting,
   driver,
+  provider,
+  kyc,
 }

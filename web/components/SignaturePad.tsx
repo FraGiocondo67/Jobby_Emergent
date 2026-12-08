@@ -1,6 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useT } from '@/lib/LanguageContext'
 
 export interface SignaturePadHandle {
   /** PNG data URI della firma, o null se il riquadro è vuoto. */
@@ -17,6 +18,7 @@ const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (empty: boolean
   { onChange },
   ref,
 ) {
+  const t = useT()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
   const [empty, setEmpty] = useState(true)
@@ -97,9 +99,9 @@ const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (empty: boolean
         className="w-full h-40 rounded-xl border-2 border-dashed border-gray-300 bg-white touch-none cursor-crosshair"
       />
       <div className="flex justify-between text-xs text-gray-500">
-        <span>Firma qui con il mouse o con il dito</span>
+        <span>{t('provider.signature.hint')}</span>
         <button type="button" onClick={clear} className="text-jobby-accent">
-          Cancella
+          {t('provider.signature.clear')}
         </button>
       </div>
     </div>
