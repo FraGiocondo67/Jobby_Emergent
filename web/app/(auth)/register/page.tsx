@@ -5,15 +5,19 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import type { OnboardingMeta, OnboardingRole } from '@/lib/onboarding'
+import { useT } from '@/lib/LanguageContext'
+import { authErrorKey } from '@/lib/i18n/authErrors'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
 
-const ROLES: { id: OnboardingRole; icon: string; title: string; desc: string }[] = [
-  { id: 'client', icon: '🙋', title: 'Cliente', desc: 'Cerco professionisti per pulizie, riparazioni e altri servizi' },
-  { id: 'provider', icon: '🧰', title: 'Fornitore', desc: 'Offro i miei servizi e ricevo richieste di lavoro' },
-  { id: 'both', icon: '🔄', title: 'Entrambi', desc: 'Cerco servizi e ne offro: passi da un’area all’altra quando vuoi' },
+const ROLES: { id: OnboardingRole; icon: string; key: string }[] = [
+  { id: 'client', icon: '🙋', key: 'roleClient' },
+  { id: 'provider', icon: '🧰', key: 'roleProvider' },
+  { id: 'both', icon: '🔄', key: 'roleBoth' },
 ]
 
 export default function RegisterPage() {
   const router = useRouter()
+  const t = useT()
   const [role, setRole] = useState<OnboardingRole>('client')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -42,7 +46,7 @@ export default function RegisterPage() {
     })
     setLoading(false)
     if (signUpError) {
-      setError(signUpError.message)
+      setError(t(authErrorKey(signUpError.message)))
       return
     }
     setDone(true)
@@ -52,17 +56,11 @@ export default function RegisterPage() {
     return (
       <main className="min-h-screen flex items-center justify-center px-4">
         <div className="card w-full max-w-sm text-center space-y-3">
-          <h1 className="text-xl font-bold text-jobby-navy">Controlla la tua email</h1>
-          <p className="text-sm text-gray-500">
-            Ti abbiamo mandato un link di conferma. Una volta confermato, accedi normalmente.
-          </p>
-          {isProvider && (
-            <p className="text-sm text-gray-500">
-              Al primo accesso ti chiederemo quali servizi offri per completare il profilo fornitore.
-            </p>
-          )}
+          <h1 className="text-xl font-bold text-jobby-navy">{t('auth.register.checkEmailTitle')}</h1>
+          <p className="text-sm text-gray-500">{t('auth.register.checkEmailText')}</p>
+          {isProvider && <p className="text-sm text-gray-500">{t('auth.register.checkEmailProvider')}</p>}
           <button className="btn-primary w-full" onClick={() => router.replace('/login')}>
-            Vai al login
+            {t('auth.register.goToLogin')}
           </button>
         </div>
       </main>
@@ -72,11 +70,14 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-8">
       <form onSubmit={handleSubmit} className="card w-full max-w-md space-y-4">
-        <h1 className="text-2xl font-bold text-jobby-navy">JOBBY</h1>
-        <p className="text-sm text-gray-500">Crea il tuo account</p>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-jobby-navy">JOBBY</h1>
+          <LanguageSwitcher />
+        </div>
+        <p className="text-sm text-gray-500">{t('auth.register.subtitle')}</p>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium mb-1">Come vuoi usare JOBBY?</legend>
+          <legend className="text-sm font-medium mb-1">{t('auth.register.roleQuestion')}</legend>
           {ROLES.map((r) => (
             <label
               key={r.id}
@@ -94,8 +95,8 @@ export default function RegisterPage() {
               />
               <span className="text-2xl leading-none">{r.icon}</span>
               <span>
-                <span className="block font-semibold">{r.title}</span>
-                <span className="block text-xs text-gray-500">{r.desc}</span>
+                <span className="block font-semibold">{t(`auth.register.${r.key}`)}</span>
+                <span className="block text-xs text-gray-500">{t(`auth.register.${r.key}Desc`)}</span>
               </span>
             </label>
           ))}
@@ -104,7 +105,7 @@ export default function RegisterPage() {
         <input
           className="input"
           type="text"
-          placeholder="Nome e cognome"
+          placeholder={t('auth.register.name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -112,7 +113,7 @@ export default function RegisterPage() {
         <input
           className="input"
           type="tel"
-          placeholder={isProvider ? 'Telefono (per i clienti che ti scelgono)' : 'Telefono (facoltativo)'}
+          placeholder={isProvider ? t('auth.register.phoneProvider') : t('auth.register.phoneOptional')}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required={isProvider}
@@ -120,7 +121,7 @@ export default function RegisterPage() {
         <input
           className="input"
           type="email"
-          placeholder="Email"
+          placeholder={t('auth.register.email')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -128,7 +129,7 @@ export default function RegisterPage() {
         <input
           className="input"
           type="password"
-          placeholder="Password (min. 6 caratteri)"
+          placeholder={t('auth.register.password')}
           value={password}
           minLength={6}
           onChange={(e) => setPassword(e.target.value)}
@@ -138,13 +139,13 @@ export default function RegisterPage() {
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? 'Creazione account…' : 'Registrati'}
+          {loading ? t('auth.register.submitting') : t('auth.register.submit')}
         </button>
 
         <p className="text-sm text-gray-500 text-center">
-          Hai già un account?{' '}
+          {t('auth.register.haveAccount')}{' '}
           <Link href="/login" className="text-jobby-accent font-medium">
-            Accedi
+            {t('auth.register.login')}
           </Link>
         </p>
       </form>

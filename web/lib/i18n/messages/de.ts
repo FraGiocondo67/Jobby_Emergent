@@ -1,0 +1,63 @@
+import type { Messages } from './it'
+
+const de: Messages = {
+  common: {
+    loading: 'Wird geladen…',
+    language: 'Sprache',
+    settings: 'Einstellungen',
+    logout: 'Abmelden',
+    providerTag: 'Anbieter',
+    switchToProvider: 'Zum Anbieterbereich',
+    switchToClient: 'Zum Kundenbereich',
+    becomeProvider: 'Anbieter werden',
+    becomeClient: 'Auch Kunde werden',
+    activating: 'Wird aktiviert…',
+    confirmBecomeClient: 'Möchtest du auch den Kundenbereich aktivieren, um Dienstleistungen anzufragen?',
+    becomeClientError: 'Der Kundenbereich konnte nicht aktiviert werden. Bitte versuche es erneut.',
+    stripeReturn: 'Rückkehr von Stripe…',
+  },
+  auth: {
+    login: {
+      subtitle: 'Melde dich bei deinem Konto an',
+      email: 'E-Mail',
+      password: 'Passwort',
+      submit: 'Anmelden',
+      submitting: 'Anmeldung…',
+      noAccount: 'Noch kein Konto?',
+      register: 'Registrieren',
+    },
+    register: {
+      subtitle: 'Erstelle dein Konto',
+      roleQuestion: 'Wie möchtest du JOBBY nutzen?',
+      roleClient: 'Kunde',
+      roleClientDesc: 'Ich suche Fachleute für Reinigung, Reparaturen und andere Dienstleistungen',
+      roleProvider: 'Anbieter',
+      roleProviderDesc: 'Ich biete meine Dienstleistungen an und erhalte Auftragsanfragen',
+      roleBoth: 'Beides',
+      roleBothDesc: 'Ich suche und biete Dienstleistungen an: Wechsle jederzeit zwischen den Bereichen',
+      name: 'Vor- und Nachname',
+      phoneProvider: 'Telefon (für Kunden, die dich auswählen)',
+      phoneOptional: 'Telefon (optional)',
+      email: 'E-Mail',
+      password: 'Passwort (mind. 6 Zeichen)',
+      submit: 'Registrieren',
+      submitting: 'Konto wird erstellt…',
+      haveAccount: 'Du hast bereits ein Konto?',
+      login: 'Anmelden',
+      checkEmailTitle: 'Prüfe deine E-Mails',
+      checkEmailText: 'Wir haben dir einen Bestätigungslink geschickt. Nach der Bestätigung meldest du dich wie gewohnt an.',
+      checkEmailProvider: 'Bei der ersten Anmeldung fragen wir dich, welche Dienstleistungen du anbietest, um dein Anbieterprofil zu vervollständigen.',
+      goToLogin: 'Zur Anmeldung',
+    },
+    errors: {
+      invalidCredentials: 'E-Mail oder Passwort ist falsch.',
+      emailNotConfirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (prüfe auch den Spam-Ordner).',
+      alreadyRegistered: 'Mit dieser E-Mail existiert bereits ein Konto: Bitte melde dich an.',
+      weakPassword: 'Passwort zu kurz oder zu einfach.',
+      rateLimit: 'Zu viele Versuche: Warte einige Minuten und versuche es erneut.',
+      generic: 'Vorgang fehlgeschlagen. Bitte versuche es erneut.',
+    },
+  },
+}
+
+export default de

@@ -1,0 +1,63 @@
+import type { Messages } from './it'
+
+const fr: Messages = {
+  common: {
+    loading: 'Chargement…',
+    language: 'Langue',
+    settings: 'Paramètres',
+    logout: 'Déconnexion',
+    providerTag: 'Prestataire',
+    switchToProvider: 'Passer à l’espace Prestataire',
+    switchToClient: 'Passer à l’espace Client',
+    becomeProvider: 'Devenir prestataire',
+    becomeClient: 'Devenir aussi client',
+    activating: 'Activation…',
+    confirmBecomeClient: 'Voulez-vous aussi activer l’espace Client pour demander des services ?',
+    becomeClientError: 'Impossible d’activer l’espace Client. Veuillez réessayer.',
+    stripeReturn: 'Retour depuis Stripe…',
+  },
+  auth: {
+    login: {
+      subtitle: 'Connectez-vous à votre compte',
+      email: 'E-mail',
+      password: 'Mot de passe',
+      submit: 'Se connecter',
+      submitting: 'Connexion…',
+      noAccount: 'Pas encore de compte ?',
+      register: 'S’inscrire',
+    },
+    register: {
+      subtitle: 'Créez votre compte',
+      roleQuestion: 'Comment voulez-vous utiliser JOBBY ?',
+      roleClient: 'Client',
+      roleClientDesc: 'Je cherche des professionnels pour le ménage, les réparations et d’autres services',
+      roleProvider: 'Prestataire',
+      roleProviderDesc: 'Je propose mes services et je reçois des demandes de travail',
+      roleBoth: 'Les deux',
+      roleBothDesc: 'Je cherche et je propose des services : passez d’un espace à l’autre quand vous voulez',
+      name: 'Nom et prénom',
+      phoneProvider: 'Téléphone (pour les clients qui vous choisissent)',
+      phoneOptional: 'Téléphone (facultatif)',
+      email: 'E-mail',
+      password: 'Mot de passe (6 caractères min.)',
+      submit: 'S’inscrire',
+      submitting: 'Création du compte…',
+      haveAccount: 'Vous avez déjà un compte ?',
+      login: 'Se connecter',
+      checkEmailTitle: 'Vérifiez vos e-mails',
+      checkEmailText: 'Nous vous avons envoyé un lien de confirmation. Une fois confirmé, connectez-vous normalement.',
+      checkEmailProvider: 'À votre première connexion, nous vous demanderons quels services vous proposez pour compléter votre profil prestataire.',
+      goToLogin: 'Aller à la connexion',
+    },
+    errors: {
+      invalidCredentials: 'E-mail ou mot de passe incorrect.',
+      emailNotConfirmed: 'Confirmez d’abord votre e-mail : vérifiez votre boîte de réception (et les spams).',
+      alreadyRegistered: 'Un compte existe déjà avec cet e-mail : connectez-vous.',
+      weakPassword: 'Mot de passe trop court ou trop simple.',
+      rateLimit: 'Trop de tentatives : patientez quelques minutes et réessayez.',
+      generic: 'L’opération a échoué. Veuillez réessayer.',
+    },
+  },
+}
+
+export default fr

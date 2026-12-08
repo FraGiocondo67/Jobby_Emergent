@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/AuthContext'
+import { useT } from '@/lib/LanguageContext'
 
 /**
  * Landing / router iniziale. Pilota di questo primo giro (vedi
@@ -15,6 +16,7 @@ import { useAuth } from '@/lib/AuthContext'
 export default function Home() {
   const { user, loading } = useAuth()
   const router = useRouter()
+  const t = useT()
 
   useEffect(() => {
     if (loading) return
@@ -30,7 +32,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-400">Caricamento…</p>
+      <p className="text-gray-400">{t('common.loading')}</p>
     </main>
   )
 }

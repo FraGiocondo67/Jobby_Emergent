@@ -1,0 +1,63 @@
+import type { Messages } from './it'
+
+const en: Messages = {
+  common: {
+    loading: 'Loading…',
+    language: 'Language',
+    settings: 'Settings',
+    logout: 'Log out',
+    providerTag: 'Provider',
+    switchToProvider: 'Switch to Provider',
+    switchToClient: 'Switch to Client',
+    becomeProvider: 'Become a provider',
+    becomeClient: 'Also become a client',
+    activating: 'Activating…',
+    confirmBecomeClient: 'Do you also want to activate the Client area to request services?',
+    becomeClientError: 'The Client area could not be activated. Please try again.',
+    stripeReturn: 'Returning from Stripe…',
+  },
+  auth: {
+    login: {
+      subtitle: 'Sign in to your account',
+      email: 'Email',
+      password: 'Password',
+      submit: 'Sign in',
+      submitting: 'Signing in…',
+      noAccount: 'Don’t have an account?',
+      register: 'Sign up',
+    },
+    register: {
+      subtitle: 'Create your account',
+      roleQuestion: 'How do you want to use JOBBY?',
+      roleClient: 'Client',
+      roleClientDesc: 'I’m looking for professionals for cleaning, repairs and other services',
+      roleProvider: 'Provider',
+      roleProviderDesc: 'I offer my services and receive job requests',
+      roleBoth: 'Both',
+      roleBothDesc: 'I look for services and offer them: switch between areas whenever you like',
+      name: 'Full name',
+      phoneProvider: 'Phone (for clients who choose you)',
+      phoneOptional: 'Phone (optional)',
+      email: 'Email',
+      password: 'Password (min. 6 characters)',
+      submit: 'Sign up',
+      submitting: 'Creating account…',
+      haveAccount: 'Already have an account?',
+      login: 'Sign in',
+      checkEmailTitle: 'Check your email',
+      checkEmailText: 'We sent you a confirmation link. Once confirmed, sign in as usual.',
+      checkEmailProvider: 'At your first sign-in we’ll ask which services you offer to complete your provider profile.',
+      goToLogin: 'Go to sign in',
+    },
+    errors: {
+      invalidCredentials: 'Incorrect email or password.',
+      emailNotConfirmed: 'Please confirm your email first: check your inbox (and spam).',
+      alreadyRegistered: 'An account with this email already exists: please sign in.',
+      weakPassword: 'Password too short or too simple.',
+      rateLimit: 'Too many attempts: wait a few minutes and try again.',
+      generic: 'Something went wrong. Please try again.',
+    },
+  },
+}
+
+export default en

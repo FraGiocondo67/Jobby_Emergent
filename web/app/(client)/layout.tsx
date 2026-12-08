@@ -4,10 +4,13 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
+import { useT } from '@/lib/LanguageContext'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth()
   const router = useRouter()
+  const t = useT()
 
   useEffect(() => {
     if (loading) return
@@ -18,7 +21,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   if (loading) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-400">Caricamento…</p>
+        <p className="text-gray-400">{t('common.loading')}</p>
       </main>
     )
   }
@@ -33,18 +36,19 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <div className="flex items-center gap-4 text-sm">
           {user.role === 'both' && (
             <Link href="/provider" className="text-white/70 hover:text-white">
-              Passa a Fornitore
+              {t('common.switchToProvider')}
             </Link>
           )}
           {user.role === 'client' && (
             <Link href="/diventa-fornitore" className="text-white/70 hover:text-white">
-              Diventa fornitore
+              {t('common.becomeProvider')}
             </Link>
           )}
           <span className="text-white/70">{user.full_name || user.email}</span>
-          <Link href="/client/impostazioni" className="text-white/70 hover:text-white" title="Impostazioni">
-            ⚙ Impostazioni
+          <Link href="/client/impostazioni" className="text-white/70 hover:text-white" title={t('common.settings')}>
+            ⚙ {t('common.settings')}
           </Link>
+          <LanguageSwitcher dark />
           <button
             onClick={async () => {
               await signOut()
@@ -52,7 +56,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             }}
             className="text-white/70 hover:text-white"
           >
-            Esci
+            {t('common.logout')}
           </button>
         </div>
       </header>
