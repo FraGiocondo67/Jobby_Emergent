@@ -33,7 +33,7 @@ export default function DriverDetail() {
   const [propPrice, setPropPrice] = useState("");
   const [propReason, setPropReason] = useState("");
 
-  const RITOCCO = [["bagagli", "Bagagli voluminosi"], ["seggiolino", "Seggiolino richiesto"], ["attesa", "Attesa programmata"], ["pedaggi", "Pedaggi/ZTL"]];
+  const RITOCCO = [["bagagli", "Bagagli voluminosi"], ["seggiolino", "Seggiolino richiesto"], ["attesa", "Attesa programmata"], ["pedaggi", "Pedaggi/ZTL"], ["fuori_zona", "Fuori zona"]];
 
   const load = useCallback(async () => { try { setR(await api.drvGetRichiesta(id)); } catch {} }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));

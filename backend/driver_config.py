@@ -32,6 +32,8 @@ RITOCCO_MOTIVI = [
     {"id": "seggiolino", "it": "Seggiolino richiesto", "en": "Child seat requested"},
     {"id": "attesa", "it": "Attesa programmata", "en": "Scheduled wait"},
     {"id": "pedaggi", "it": "Pedaggi/ZTL particolari", "en": "Special tolls/ZTL"},
+    {"id": "fuori_zona", "it": "Fuori zona (oltre il raggio di servizio)", "en": "Outside service area",
+     "de": "Außerhalb des Einsatzgebiets", "fr": "Hors zone de service", "ru": "Вне зоны обслуживания"},
 ]
 
 SPECIAL_NEEDS = [
