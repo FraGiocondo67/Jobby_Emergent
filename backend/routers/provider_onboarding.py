@@ -481,7 +481,14 @@ async def admin_pending(_=Depends(require_admin)):
                     # BLOCCO 9: firma disegnata della delega Libretto Famiglia
                     # (vedi DelegaIn.signature_svg) — prima non c'era alcuna
                     # firma vera da mostrare, solo il nome digitato.
-                    "lf_delega_signature": documents.get("lf_delega_signature")})
+                    "lf_delega_signature": documents.get("lf_delega_signature"),
+                    # Autorizzazione NCC / licenza TAXI (routers/driver.py,
+                    # POST /driver/authorization): verifica separata
+                    # dall'approvazione, come il casellario.
+                    "driver_auth_doc": documents.get("driver_auth_doc"),
+                    "driver_auth_numero": documents.get("driver_auth_numero"),
+                    "driver_auth_verified": documents.get("driver_auth_verified"),
+                    "driver_auth_tipo": ((p.get("price_list") or {}).get("driver") or {}).get("tipo") if isinstance(p.get("price_list"), dict) else None})
     return out
 
 

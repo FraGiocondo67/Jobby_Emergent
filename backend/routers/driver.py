@@ -1109,6 +1109,42 @@ async def admin_auth(user_id: str, body: AuthDecisionIn, _=Depends(require_admin
     return {"user_id": user_id, "driver_auth_verified": body.verified}
 
 
+# Autorizzazioni NCC / licenze TAXI caricate e non ancora verificate (stesso
+# gap del casellario Babysitting): GET /admin/onboarding/pending vede solo gli
+# utenti `pending`, quindi un driver già attivo che (ri)carica l'autorizzazione
+# non compariva in nessuna lista. Nessun filtro su users.status; si leggono
+# solo le chiavi jsonb necessarie (non l'immagine base64): l'anteprima resta
+# su GET /admin/users/{id}.
+@router.get("/admin/driver/authorizations/pending")
+async def admin_auth_pending(_=Depends(require_admin)):
+    res = (
+        db.table("profiles_provider")
+        .select("user_id, skills, business_data->>business_name, "
+                "driver_auth_uploaded_at:documents->>driver_auth_uploaded_at, "
+                "driver_auth_verified:documents->>driver_auth_verified, "
+                "driver_auth_numero:documents->>driver_auth_numero, "
+                "driver_auth_tipo:price_list->driver->>tipo, "
+                "users!inner(full_name, email, status)")
+        .not_.is_("documents->>driver_auth_doc", "null")
+        .limit(2000).execute()
+    )
+    out = []
+    for p in (res.data or []):
+        if str(p.get("driver_auth_verified")).lower() == "true":
+            continue
+        u = p.get("users") or {}
+        out.append({
+            "user_id": p["user_id"], "name": p.get("business_name") or u.get("full_name"),
+            "email": u.get("email"), "user_status": u.get("status"),
+            "driver_auth_tipo": p.get("driver_auth_tipo") or "ncc",
+            "driver_auth_numero": p.get("driver_auth_numero"),
+            "uploaded_at": p.get("driver_auth_uploaded_at"),
+            "driver": "driver" in (p.get("skills") or []),
+        })
+    out.sort(key=lambda x: x["uploaded_at"] or "")
+    return {"items": out}
+
+
 class FeeIn(BaseModel):
     fee_pct: float
 
