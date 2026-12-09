@@ -808,6 +808,7 @@ export const frStrings: Record<StringKey, string> = {
   drvPerKm: "Tarif au km",
   drvPerHour: "Tarif horaire",
   drvWaitRate: "Attente (€/h)",
+  drvMinFare: "Tarif minimum course",
   drvNightPct: "Majoration de nuit (%)",
   drvHolidayPct: "Majoration jour férié (%)",
   drvArDiscount: "Réduction aller-retour (%)",

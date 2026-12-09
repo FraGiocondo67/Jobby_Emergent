@@ -43,9 +43,9 @@ CANCELLATION = {"full_refund_hours": 4, "half_charge_under_hours": 4, "full_char
 
 # default parametric price list per class (drivers customize in onboarding)
 DEFAULT_LISTINO = {
-    "standard": {"base": 8.0, "per_km": 1.4, "per_hour": 35.0, "attesa_per_hour": 30.0},
-    "business": {"base": 15.0, "per_km": 2.0, "per_hour": 50.0, "attesa_per_hour": 40.0},
-    "van": {"base": 20.0, "per_km": 2.4, "per_hour": 60.0, "attesa_per_hour": 45.0},
+    "standard": {"base": 8.0, "per_km": 1.4, "per_hour": 35.0, "attesa_per_hour": 30.0, "tariffa_minima": 15.0},
+    "business": {"base": 15.0, "per_km": 2.0, "per_hour": 50.0, "attesa_per_hour": 40.0, "tariffa_minima": 25.0},
+    "van": {"base": 20.0, "per_km": 2.4, "per_hour": 60.0, "attesa_per_hour": 45.0, "tariffa_minima": 30.0},
 }
 
 # official taximeter reference tariff (estimate only; final amount from meter)

@@ -808,6 +808,7 @@ export const ruStrings: Record<StringKey, string> = {
   drvPerKm: "Тариф за км",
   drvPerHour: "Почасовой тариф",
   drvWaitRate: "Ожидание (€/ч)",
+  drvMinFare: "Минимальная стоимость поездки",
   drvNightPct: "Ночная наценка (%)",
   drvHolidayPct: "Праздничная наценка (%)",
   drvArDiscount: "Скидка на поездку туда-обратно (%)",

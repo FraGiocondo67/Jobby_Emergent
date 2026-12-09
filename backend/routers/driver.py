@@ -174,7 +174,10 @@ def ncc_price(listino: dict, classe: str, route: dict, pickup: Optional[datetime
         base *= (1 + float(listino.get("notturno_pct", 0)) / 100.0)
     if _is_festivo(pickup):
         base *= (1 + float(listino.get("festivo_pct", 0)) / 100.0)
-    return round(base, 2)
+    # tariffa minima per classe (floor sul totale, come min_corsa del taxi);
+    # listini salvati prima di questo campo: 0 = nessun minimo
+    minimo = float(cl.get("tariffa_minima") or 0)
+    return round(max(base, minimo), 2)
 
 
 def taxi_estimate(route: dict, pickup: Optional[datetime]) -> float:
@@ -292,7 +295,7 @@ async def get_listino(user=Depends(get_current_user)):
 
 class ListinoIn(BaseModel):
     tipo: str = "ncc"
-    classi: dict = {}                # {standard: {base, per_km, per_hour, attesa_per_hour}, ...}
+    classi: dict = {}                # {standard: {base, per_km, per_hour, attesa_per_hour, tariffa_minima}, ...}
     notturno_pct: float = 0.0
     festivo_pct: float = 0.0
     sconto_ar_pct: float = 0.0

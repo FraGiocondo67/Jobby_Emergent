@@ -9,7 +9,7 @@ import { api } from "@/src/api";
 import { colors, spacing, radius, font, fsize } from "@/src/theme";
 import { Button } from "@/src/components/UI";
 
-const DEF_CLASS = { base: 8, per_km: 1.4, per_hour: 35, attesa_per_hour: 30 };
+const DEF_CLASS = { base: 8, per_km: 1.4, per_hour: 35, attesa_per_hour: 30, tariffa_minima: 15 };
 
 export default function DriverListino() {
   const { lang, t } = useLang();
@@ -124,7 +124,7 @@ export default function DriverListino() {
                 </Pressable>
                 {on ? (
                   <View style={styles.classBody}>
-                    {[["base", t("drvBase")], ["per_km", t("drvPerKm")], ["per_hour", t("drvPerHour")], ["attesa_per_hour", t("drvWaitRate")]].map(([k, lbl]) => (
+                    {[["base", t("drvBase")], ["per_km", t("drvPerKm")], ["per_hour", t("drvPerHour")], ["attesa_per_hour", t("drvWaitRate")], ["tariffa_minima", t("drvMinFare")]].map(([k, lbl]) => (
                       <View key={k} style={styles.numRow}>
                         <Text style={styles.numLabel}>{lbl}</Text>
                         <View style={styles.numInputWrap}><Text style={styles.euro}>€</Text>

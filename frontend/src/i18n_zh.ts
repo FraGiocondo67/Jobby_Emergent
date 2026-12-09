@@ -808,6 +808,7 @@ export const zhStrings: Record<StringKey, string> = {
   drvPerKm: "每公里费率",
   drvPerHour: "小时费率",
   drvWaitRate: "等待费(€/小时)",
+  drvMinFare: "最低车费",
   drvNightPct: "夜间加价(%)",
   drvHolidayPct: "节假日加价(%)",
   drvArDiscount: "往返折扣(%)",
