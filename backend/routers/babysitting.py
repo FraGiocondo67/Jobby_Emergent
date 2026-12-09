@@ -552,7 +552,7 @@ async def incoming(user=Depends(get_current_user)):
     res = (
         db.table("missions").select("*")
         .eq("category_id", _category_id()).eq("status", "published")
-        .order("urgente", desc=True).order("created_at", desc=True).limit(200).execute()
+        .order("created_at", desc=True).limit(200).execute()
     )
     pl, _ = _price_list(uid)
     lst = (pl.get("babysitting", {}) or {}).get("listino") or {}
